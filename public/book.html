@@ -173,6 +173,73 @@
                 cursor: not-allowed;
             }
 
+        /* F10 - Sectiunea pentru evaluarea cartilor citite. */
+
+        .rating-panel {
+            background: #faf7f2;
+            border: 1px solid #e5d8c6;
+            border-radius: 16px;
+            padding: 22px;
+            margin-top: 20px;
+        }
+
+        /* F10 - Stilurile celor cinci stele selectabile. */
+
+        .rating-star {
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            color: #8c7b99;
+            font-size: 2rem;
+            line-height: 1.2;
+            min-width: 42px;
+            min-height: 44px;
+            padding: 4px;
+        }
+
+            .rating-star.active {
+                color: #a87819;
+            }
+
+            .rating-star:hover:not(:disabled) {
+                background: #f0e6d6;
+            }
+
+            .rating-star:focus-visible {
+                outline: 2px solid #58406f;
+                outline-offset: 2px;
+            }
+
+            .rating-star:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+        /* F10 - Butonul pentru salvarea evaluarii. */
+
+        .btn-save-rating {
+            background: #58406f;
+            color: white;
+            border: 1px solid #58406f;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-weight: 600;
+        }
+
+            .btn-save-rating:hover,
+            .btn-save-rating:focus-visible {
+                background: #49345f;
+                color: white;
+            }
+
+            .btn-save-rating:disabled {
+                background: #58406f;
+                color: white;
+                opacity: 0.6;
+            }
+
+        /* Adaptam interfata pentru ecranele de dimensiuni reduse. */
+
         @media (max-width: 768px) {
             .book-container {
                 padding: 24px;
@@ -182,7 +249,8 @@
                 font-size: 1.7rem;
             }
 
-            .library-panel {
+            .library-panel,
+            .rating-panel {
                 padding: 16px;
             }
         }
@@ -296,14 +364,113 @@
                             <button id="buton-eliminare-biblioteca"
                                     type="button"
                                     class="btn btn-remove-library mt-3 d-none">
-
                                 Elimină din bibliotecă
-
                             </button>
 
                         </div>
 
                         <div id="mesaj-biblioteca"
+                             class="alert mt-3 mb-0 d-none"
+                             role="status"
+                             aria-live="polite">
+                        </div>
+
+                    </section>
+
+                    <!-- F10 - Evaluarea personala a unei carti citite. -->
+
+                    <section id="sectiune-evaluare"
+                             class="rating-panel d-none"
+                             aria-labelledby="titlu-evaluare">
+
+                        <h2 id="titlu-evaluare"
+                            class="library-title">
+                            Evaluarea mea
+                        </h2>
+
+                        <p class="library-status mb-2">
+                            Cât de mult ți-a plăcut această carte?
+                        </p>
+
+                        <!-- F10 - Cele cinci valori posibile ale evaluarii. -->
+
+                        <div id="stele-evaluare"
+                             class="d-flex flex-wrap gap-1"
+                             role="group"
+                             aria-label="Evaluare de la 1 la 5">
+
+                            <button type="button"
+                                    class="rating-star"
+                                    data-rating="1"
+                                    aria-label="1 stea din 5"
+                                    aria-pressed="false"
+                                    disabled>
+                                ☆
+                            </button>
+
+                            <button type="button"
+                                    class="rating-star"
+                                    data-rating="2"
+                                    aria-label="2 stele din 5"
+                                    aria-pressed="false"
+                                    disabled>
+                                ☆
+                            </button>
+
+                            <button type="button"
+                                    class="rating-star"
+                                    data-rating="3"
+                                    aria-label="3 stele din 5"
+                                    aria-pressed="false"
+                                    disabled>
+                                ☆
+                            </button>
+
+                            <button type="button"
+                                    class="rating-star"
+                                    data-rating="4"
+                                    aria-label="4 stele din 5"
+                                    aria-pressed="false"
+                                    disabled>
+                                ☆
+                            </button>
+
+                            <button type="button"
+                                    class="rating-star"
+                                    data-rating="5"
+                                    aria-label="5 stele din 5"
+                                    aria-pressed="false"
+                                    disabled>
+                                ☆
+                            </button>
+
+                        </div>
+
+                        <!-- Afisam nota selectata si evaluarea salvata. -->
+
+                        <p id="nota-selectata"
+                           class="library-status mt-2 mb-1"
+                           aria-live="polite">
+                        </p>
+
+                        <p id="nota-salvata"
+                           class="library-status mb-3">
+                        </p>
+
+                        <button id="buton-salvare-evaluare"
+                                type="button"
+                                class="btn btn-save-rating"
+                                disabled>
+                            Salvează evaluarea
+                        </button>
+
+                        <button id="buton-reincarcare-evaluare"
+                                type="button"
+                                class="btn btn-library-category d-none">
+                            Reîncarcă evaluarea
+                        </button>
+
+                        <div id="mesaj-evaluare"
                              class="alert mt-3 mb-0 d-none"
                              role="status"
                              aria-live="polite">
@@ -359,6 +526,7 @@
 
                 // F2 - Afisam genurile si temele cartii sub forma de etichete.
                 function afiseazaEtichete(container, valoare) {
+
                     container.replaceChildren();
 
                     // Transformam textul primit intr-o lista de genuri sau teme.
@@ -369,14 +537,17 @@
 
                     // Cream cate o eticheta HTML pentru fiecare element.
                     elemente.forEach(text => {
+
                         const badge = document.createElement('span');
+
                         badge.className = 'detail-badge';
                         badge.textContent = text;
+
                         container.appendChild(badge);
                     });
                 }
 
-                // F9 - Initializam butoanele bibliotecii personale.
+                // F9/F10 - Initializam biblioteca personala si evaluarea cartii.
                 async function initializeazaBiblioteca(bookId) {
 
                     const sectiune = document.getElementById(
@@ -399,7 +570,7 @@
                         'mesaj-biblioteca'
                     );
 
-                    // Selectam cele trei butoane pentru categoriile de lectura.
+                    // F9 - Selectam cele trei butoane pentru categoriile de lectura.
                     const butoaneCategorii = formular.querySelectorAll(
                         '[data-status]'
                     );
@@ -416,10 +587,354 @@
 
                     // Retinem categoria salvata si prevenim cererile simultane.
                     let statusCurent = null;
-
                     let operatieInCurs = false;
 
-                    // Afisam mesajele de succes sau de eroare.
+                    // F10 - Selectam elementele sectiunii de evaluare.
+
+                    const sectiuneEvaluare = document.getElementById(
+                        'sectiune-evaluare'
+                    );
+
+                    const stele = document.querySelectorAll(
+                        '#stele-evaluare [data-rating]'
+                    );
+
+                    const textNota = document.getElementById(
+                        'nota-selectata'
+                    );
+
+                    const textSalvata = document.getElementById(
+                        'nota-salvata'
+                    );
+
+                    const butonSalvare = document.getElementById(
+                        'buton-salvare-evaluare'
+                    );
+
+                    const butonReincarcare = document.getElementById(
+                        'buton-reincarcare-evaluare'
+                    );
+
+                    const mesajEvaluare = document.getElementById(
+                        'mesaj-evaluare'
+                    );
+
+                    // F10 - Construim adresa endpointului pentru evaluare.
+                    const endpointEvaluare =
+                        '/api/ratings/' + encodeURIComponent(bookId);
+
+                    // Asociem fiecarei valori numerice o descriere.
+                    const denumiriNote = [
+                        '',
+                        'Nu mi-a plăcut',
+                        'Slabă',
+                        'Bună',
+                        'Foarte bună',
+                        'Excelentă'
+                    ];
+
+                    // Retinem separat nota selectata si nota salvata in baza de date.
+                    let notaSelectata = 0;
+                    let notaSalvata = 0;
+
+                    // Retinem daca evaluarea a fost incarcata cu succes.
+                    let evaluareIncarcata = false;
+
+                    // Retinem daca utilizatorul a pierdut accesul.
+                    let accesPierdut = false;
+
+                    // F10 - Afisam mesajele de succes sau de eroare pentru evaluare.
+                    function afiseazaMesajEvaluare(text, tip) {
+
+                        mesajEvaluare.className =
+                            'alert alert-' + tip + ' mt-3 mb-0';
+
+                        mesajEvaluare.textContent = text;
+                    }
+
+                    // F10 - Ascundem mesajele anterioare.
+                    function ascundeMesajEvaluare() {
+
+                        mesajEvaluare.classList.add('d-none');
+
+                        mesajEvaluare.textContent = '';
+                    }
+
+                    // F10 - Actualizam aspectul stelelor si al butoanelor.
+                    function actualizeazaInterfataEvaluare() {
+
+                        // Evaluarea este permisa numai pentru cartile citite.
+                        const poateEvalua =
+                            statusCurent === 'read' &&
+                            evaluareIncarcata &&
+                            !operatieInCurs &&
+                            !accesPierdut;
+
+                        // Evidentiem stelele corespunzatoare notei selectate.
+                        stele.forEach(stea => {
+
+                            const valoare = Number(stea.dataset.rating);
+
+                            const activa = valoare <= notaSelectata;
+
+                            stea.textContent = activa ? '★' : '☆';
+
+                            stea.classList.toggle('active', activa);
+
+                            stea.setAttribute(
+                                'aria-pressed',
+                                String(valoare === notaSelectata)
+                            );
+
+                            stea.disabled = !poateEvalua;
+                        });
+
+                        // Afisam nota numerica si descrierea corespunzatoare.
+                        textNota.textContent = notaSelectata
+                            ? notaSelectata + ' / 5 – ' +
+                              denumiriNote[notaSelectata]
+                            : 'Selectează o evaluare de la 1 la 5.';
+
+                        // Afisam evaluarea confirmata anterior de server.
+                        textSalvata.textContent = evaluareIncarcata
+                            ? (
+                                notaSalvata
+                                    ? 'Evaluarea salvată: ' +
+                                      notaSalvata + ' / 5.'
+                                    : 'Nu ai evaluat încă această carte.'
+                            )
+                            : '';
+
+                        // Adaptam textul butonului in functie de evaluarea existenta.
+                        butonSalvare.textContent = notaSalvata
+                            ? 'Actualizează evaluarea'
+                            : 'Salvează evaluarea';
+
+                        // Prevenim salvarea unei note neselectate sau nemodificate.
+                        butonSalvare.disabled =
+                            !poateEvalua ||
+                            notaSelectata === 0 ||
+                            notaSelectata === notaSalvata;
+
+                        // Permitem reincarcarea daca solicitarea initiala a esuat.
+                        butonReincarcare.classList.toggle(
+                            'd-none',
+                            evaluareIncarcata || statusCurent !== 'read'
+                        );
+
+                        butonReincarcare.disabled =
+                            operatieInCurs || accesPierdut;
+                    }
+
+                    // F10 - Incarcam evaluarea salvata pentru cartea curenta.
+                    async function sincronizeazaEvaluarea() {
+
+                        // Resetam valorile afisate in interfata.
+                        notaSelectata = 0;
+                        notaSalvata = 0;
+                        evaluareIncarcata = false;
+
+                        ascundeMesajEvaluare();
+
+                        // Afisam sectiunea numai daca volumul este marcat drept citit.
+                        sectiuneEvaluare.classList.toggle(
+                            'd-none',
+                            statusCurent !== 'read' || accesPierdut
+                        );
+
+                        actualizeazaInterfataEvaluare();
+
+                        // Nu solicitam evaluarea daca volumul nu este citit.
+                        if (statusCurent !== 'read' || accesPierdut) {
+                            return;
+                        }
+
+                        try {
+
+                            // Solicitam evaluarea personala de la server.
+                            const raspuns = await fetch(endpointEvaluare, {
+                                cache: 'no-store'
+                            });
+
+                            verificaAcces(raspuns);
+
+                            const rezultat = await raspuns.json();
+
+                            if (!raspuns.ok) {
+
+                                throw new Error(
+                                    rezultat.error ||
+                                    'Evaluarea nu a putut fi încărcată.'
+                                );
+                            }
+
+                            // Preluam nota existenta sau valoarea 0.
+                            notaSalvata = rezultat.evaluare
+                                ? rezultat.evaluare.rating
+                                : 0;
+
+                            notaSelectata = notaSalvata;
+
+                            evaluareIncarcata = true;
+
+                        } catch (eroare) {
+
+                            if (accesPierdut) {
+
+                                afiseazaMesaj(
+                                    eroare.message,
+                                    'danger'
+                                );
+
+                            } else {
+
+                                afiseazaMesajEvaluare(
+                                    'Evaluarea nu a putut fi încărcată. Încearcă din nou.',
+                                    'danger'
+                                );
+                            }
+
+                            console.error(eroare);
+
+                        } finally {
+
+                            actualizeazaInterfataEvaluare();
+                        }
+                    }
+
+                    // F10 - Selectam nota prin apasarea uneia dintre cele cinci stele.
+                    stele.forEach(stea => {
+
+                        stea.addEventListener('click', () => {
+
+                            if (
+                                operatieInCurs ||
+                                accesPierdut ||
+                                !evaluareIncarcata ||
+                                statusCurent !== 'read'
+                            ) {
+                                return;
+                            }
+
+                            // Transformam valoarea atributului HTML intr-un numar.
+                            notaSelectata = Number(stea.dataset.rating);
+
+                            ascundeMesajEvaluare();
+
+                            // Actualizam numai interfata, fara a salva in baza de date.
+                            actualizeazaInterfataEvaluare();
+                        });
+                    });
+
+                    // F10 - Reincarcam evaluarea daca solicitarea anterioara a esuat.
+                    butonReincarcare.addEventListener('click', async () => {
+
+                        if (
+                            operatieInCurs ||
+                            accesPierdut ||
+                            statusCurent !== 'read'
+                        ) {
+                            return;
+                        }
+
+                        seteazaOperatieInCurs(true);
+
+                        try {
+
+                            await sincronizeazaEvaluarea();
+
+                        } finally {
+
+                            seteazaOperatieInCurs(false);
+                        }
+                    });
+
+                    // F10 - Salvam sau actualizam evaluarea personala.
+                    butonSalvare.addEventListener('click', async () => {
+
+                        // Verificam conditiile necesare pentru salvare.
+                        if (
+                            operatieInCurs ||
+                            accesPierdut ||
+                            !evaluareIncarcata ||
+                            statusCurent !== 'read' ||
+                            !Number.isInteger(notaSelectata) ||
+                            notaSelectata < 1 ||
+                            notaSelectata > 5 ||
+                            notaSelectata === notaSalvata
+                        ) {
+                            return;
+                        }
+
+                        ascundeMesajEvaluare();
+
+                        seteazaOperatieInCurs(true);
+
+                        try {
+
+                            // Trimitem evaluarea numerica printr-o cerere PUT.
+                            const raspuns = await fetch(endpointEvaluare, {
+
+                                method: 'PUT',
+
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+
+                                body: JSON.stringify({
+                                    rating: notaSelectata
+                                })
+                            });
+
+                            verificaAcces(raspuns);
+
+                            const rezultat = await raspuns.json();
+
+                            if (!raspuns.ok) {
+
+                                throw new Error(
+                                    rezultat.error ||
+                                    'Evaluarea nu a putut fi salvată.'
+                                );
+                            }
+
+                            // Actualizam nota numai dupa confirmarea serverului.
+                            notaSalvata = rezultat.evaluare.rating;
+
+                            notaSelectata = notaSalvata;
+
+                            afiseazaMesajEvaluare(
+                                'Evaluarea a fost salvată cu succes.',
+                                'success'
+                            );
+
+                        } catch (eroare) {
+
+                            if (accesPierdut) {
+
+                                afiseazaMesaj(
+                                    eroare.message,
+                                    'danger'
+                                );
+
+                            } else {
+
+                                afiseazaMesajEvaluare(
+                                    eroare.message ||
+                                    'Evaluarea nu a putut fi salvată.',
+                                    'danger'
+                                );
+                            }
+
+                            console.error(eroare);
+
+                        } finally {
+
+                            seteazaOperatieInCurs(false);
+                        }
+                    });
+
+                    // F9 - Afisam mesajele bibliotecii personale.
                     function afiseazaMesaj(text, tip) {
 
                         mesaj.className =
@@ -428,7 +943,7 @@
                         mesaj.textContent = text;
                     }
 
-                    // Ascundem mesajele anterioare.
+                    // F9 - Ascundem mesajele anterioare.
                     function ascundeMesaj() {
 
                         mesaj.classList.add('d-none');
@@ -436,8 +951,8 @@
                         mesaj.textContent = '';
                     }
 
-                    // Evidentiem numai categoria confirmata de server.
-                    function actualizeazaInterfata(status) {
+                    // F9/F10 - Evidentiem categoria confirmata de server.
+                    async function actualizeazaInterfata(status) {
 
                         statusCurent = status || null;
 
@@ -472,9 +987,14 @@
 
                             butonEliminare.classList.add('d-none');
                         }
+
+                        // F10 - Actualizam evaluarea dupa confirmarea categoriei.
+                        // Daca volumul este citit, incarcam nota salvata anterior.
+                        // In caz contrar, ascundem sectiunea de evaluare.
+                        await sincronizeazaEvaluarea();
                     }
 
-                    // Dezactivam butoanele pe durata unei operatii.
+                    // F9/F10 - Dezactivam butoanele pe durata unei operatii.
                     function seteazaOperatieInCurs(valoare) {
 
                         operatieInCurs = valoare;
@@ -485,15 +1005,24 @@
                         });
 
                         butonEliminare.disabled = valoare;
+
+                        // F10 - Blocam si evaluarea pe durata operatiilor.
+                        actualizeazaInterfataEvaluare();
                     }
 
-                    // Tratam expirarea sesiunii sau pierderea accesului.
+                    // F9/F10 - Tratam expirarea sesiunii sau pierderea accesului.
                     function verificaAcces(raspuns) {
 
-                        if (raspuns.status === 401 ||
-                            raspuns.status === 403) {
+                        if (
+                            raspuns.status === 401 ||
+                            raspuns.status === 403
+                        ) {
+
+                            accesPierdut = true;
 
                             formular.classList.add('d-none');
+
+                            sectiuneEvaluare.classList.add('d-none');
 
                             statusBiblioteca.textContent = '';
 
@@ -504,6 +1033,8 @@
                     }
 
                     // F9 - Incarcam categoria salvata anterior.
+                    seteazaOperatieInCurs(true);
+
                     try {
 
                         const raspuns = await fetch(endpoint, {
@@ -512,8 +1043,10 @@
                         });
 
                         // Vizitatorii si administratorii nu au biblioteca personala.
-                        if (raspuns.status === 401 ||
-                            raspuns.status === 403) {
+                        if (
+                            raspuns.status === 401 ||
+                            raspuns.status === 403
+                        ) {
 
                             return;
                         }
@@ -527,17 +1060,18 @@
 
                         const rezultat = await raspuns.json();
 
-                        // Preluam categoria existenta sau valoarea null.
-                        actualizeazaInterfata(
-                            rezultat.carte
-                                ? rezultat.carte.status
-                                : null
-                        );
-
                         // Afisam sectiunea numai dupa verificarea accesului.
                         formular.classList.remove('d-none');
 
                         sectiune.classList.remove('d-none');
+
+                        // Preluam categoria existenta sau valoarea null.
+                        // F10 - Incarcam evaluarea daca volumul este citit.
+                        await actualizeazaInterfata(
+                            rezultat.carte
+                                ? rezultat.carte.status
+                                : null
+                        );
 
                     } catch (eroare) {
 
@@ -551,6 +1085,10 @@
                         console.error(eroare);
 
                         return;
+
+                    } finally {
+
+                        seteazaOperatieInCurs(false);
                     }
 
                     // F9 - Salvam categoria direct la apasarea unui buton.
@@ -616,9 +1154,14 @@
                                 }
 
                                 // Evidentiem categoria dupa confirmarea serverului.
-                                actualizeazaInterfata(
+                                // F10 - Actualizam si sectiunea de evaluare.
+                                await actualizeazaInterfata(
                                     rezultat.carte.status
                                 );
+
+                                if (accesPierdut) {
+                                    return;
+                                }
 
                                 afiseazaMesaj(
                                     existaAnterior
@@ -649,15 +1192,17 @@
                     butonEliminare.addEventListener('click', async () => {
 
                         if (operatieInCurs || !statusCurent) {
+
                             return;
                         }
 
-                        // Solicitam confirmarea inaintea eliminarii.
+                        // Solicitam confirmarea prin fereastra personalizata.
                         const confirmare = await confirmaEliminareCarte(
                             'Ești sigur că dorești să elimini această carte din biblioteca ta?'
                         );
 
                         if (!confirmare) {
+
                             return;
                         }
 
@@ -685,7 +1230,9 @@
                             }
 
                             // Deselectam toate categoriile dupa eliminare.
-                            actualizeazaInterfata(null);
+                            // F10 - Ascundem sectiunea de evaluare.
+                            // Evaluarea anterioara ramane salvata in baza de date.
+                            await actualizeazaInterfata(null);
 
                             afiseazaMesaj(
                                 'Cartea a fost eliminată din biblioteca ta.',
@@ -720,19 +1267,26 @@
                     const id = params.get('id');
 
                     const loading = document.getElementById('loading');
+
                     const errorBox = document.getElementById('error');
+
                     const details = document.getElementById('bookDetails');
 
                     // Verificam daca ID-ul exista si este un numar intreg pozitiv.
                     if (!id || !/^[1-9]\d*$/.test(id)) {
+
                         loading.classList.add('d-none');
+
                         errorBox.textContent =
                             'Nu a fost selectata o carte valida.';
+
                         errorBox.classList.remove('d-none');
+
                         return;
                     }
 
                     try {
+
                         // Trimitem o cerere GET catre server pentru cartea selectata.
                         // Serverul foloseste Book.getById(id) pentru datele din PostgreSQL.
                         const response = await fetch(
@@ -741,6 +1295,7 @@
 
                         // Tratam cazul in care cartea nu exista sau apare o eroare.
                         if (!response.ok) {
+
                             throw new Error(
                                 response.status === 404
                                     ? 'Cartea nu a fost gasita.'
@@ -785,6 +1340,7 @@
                         );
 
                         const cover = document.getElementById('bookCover');
+
                         const placeholder =
                             document.getElementById('coverPlaceholder');
 
@@ -793,32 +1349,43 @@
                         // Afisam coperta, iar daca lipseste sau nu se incarca,
                         // folosim un element alternativ cu titlul cartii.
                         if (carte.cover_url) {
+
                             cover.onload = () => {
+
                                 cover.classList.remove('d-none');
+
                                 placeholder.classList.add('d-none');
                             };
 
                             cover.onerror = () => {
+
                                 cover.classList.add('d-none');
+
                                 placeholder.classList.remove('d-none');
                             };
 
                             cover.src = carte.cover_url;
+
                         } else {
+
                             placeholder.classList.remove('d-none');
                         }
 
                         // Facem vizibila sectiunea cu detaliile cartii.
                         details.classList.remove('d-none');
 
-                        // F9 - Verificam biblioteca personala pentru cartea afisata.
+                        // F9/F10 - Initializam biblioteca personala si evaluarea.
                         initializeazaBiblioteca(id);
 
                     } catch (error) {
+
                         // Afisam un mesaj daca solicitarea catre server esueaza.
                         errorBox.textContent = error.message;
+
                         errorBox.classList.remove('d-none');
+
                     } finally {
+
                         // Ascundem mesajul de incarcare indiferent de rezultat.
                         loading.classList.add('d-none');
                     }
@@ -826,6 +1393,7 @@
 
                 // Pornim incarcarea detaliilor la deschiderea paginii.
                 incarcaDetalii();
+
     </script>
 
     <!-- F7 - Incarcam meniul de autentificare si deconectare. -->

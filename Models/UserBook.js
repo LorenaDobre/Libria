@@ -21,12 +21,17 @@ class UserBook {
                 b.author,
                 b.pages,
                 b.cover_url,
-                b.is_active
+                b.is_active,
+                r.rating
 
             FROM user_books ub
 
             INNER JOIN books b
                 ON ub.book_id = b.id
+
+            LEFT JOIN ratings r
+                ON ub.user_id = r.user_id
+                AND ub.book_id = r.book_id
 
             WHERE ub.user_id = $1
 
@@ -35,6 +40,8 @@ class UserBook {
             [userId]
         );
 
+        // F10 - Fiecare carte include si evaluarea personala.
+        // Daca nu exista o evaluare, rating va avea valoarea null.
         return rezultat.rows;
     }
 

@@ -1,4 +1,5 @@
-﻿// Incarcam variabilele de configurare din fisierul .env.
+﻿
+// Incarcam variabilele de configurare din fisierul .env.
 require('dotenv').config();
 
 // Importam Express, modelele si serviciul de recomandari.
@@ -29,9 +30,10 @@ const {
     autentificaUtilizator
 } = require('./services/authService');
 
-// Importam middleware-ul de autentificare.
+// F7/F8 - Importam middleware-ul de autentificare si autorizare.
 const {
-    necesitaAutentificare
+    necesitaAutentificare,
+    necesitaCititor
 } = require('./middleware/auth');
 
 // Importam protectia impotriva cererilor repetate.
@@ -39,6 +41,12 @@ const {
     limitareAutentificare,
     limitareInregistrare
 } = require('./middleware/authRateLimit');
+
+// F8 - Importam serviciul pentru preferintele personale.
+const {
+    salveazaPreferintePersonale,
+    incarcaPreferintePersonale
+} = require('./services/preferenceService');
 
 // Initializam serverul Express si stabilim portul.
 const app = express();
@@ -285,7 +293,7 @@ app.post('/api/recommendations', async (req, res) => {
             preferinte
         );
 
-        // F5/F6 - Trimitem recomandarile si punctajele catre recomadari.html.
+        // F5/F6 - Trimitem recomandarile si punctajele catre recomandari.html.
         // Frontend-ul foloseste scoreDetails pentru explicatiile F6.
         res.json(recomandari);
 
@@ -413,6 +421,94 @@ app.post('/api/auth/logout', (req, res) => {
         });
     });
 });
+
+// F8 - Incarcam preferintele personale ale cititorului.
+app.get(
+    '/api/preferences',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+
+        try {
+
+            // Preluam identificatorul utilizatorului autentificat.
+            const userId = req.user.id;
+
+            // Incarcam preferintele asociate contului.
+            const preferinte =
+                await incarcaPreferintePersonale(userId);
+
+            // Evitam memorarea raspunsului cu date personale in cache.
+            res.set('Cache-Control', 'no-store');
+
+            // Daca nu exista preferinte, returnam null.
+            res.json({
+                preferinte: preferinte
+            });
+
+        } catch (eroare) {
+
+            console.error(
+                'Eroare la incarcarea preferintelor:',
+                eroare.message
+            );
+
+            res.status(500).json({
+                error: 'Nu s-au putut incarca preferintele.'
+            });
+        }
+    }
+);
+
+// F8 - Salvam preferintele personale ale cititorului.
+app.post(
+    '/api/preferences',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+
+        try {
+
+            // Folosim identificatorul din sesiunea autentificata.
+            const userId = req.user.id;
+
+            // Preluam preferintele trimise prin chestionar.
+            const preferinte = req.body;
+
+            // Validam si salvam preferintele in baza de date.
+            const rezultat =
+                await salveazaPreferintePersonale(
+                    userId,
+                    preferinte
+                );
+
+            // Returnam eroarea daca salvarea nu este permisa.
+            if (rezultat.error) {
+
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            // Confirmam salvarea preferintelor personale.
+            res.status(201).json({
+                message: 'Preferintele au fost salvate cu succes.',
+                preferinte: rezultat.preferinte
+            });
+
+        } catch (eroare) {
+
+            console.error(
+                'Eroare la salvarea preferintelor:',
+                eroare.message
+            );
+
+            res.status(500).json({
+                error: 'Nu s-au putut salva preferintele.'
+            });
+        }
+    }
+);
 
 // Pornim serverul Express pe portul configurat (implicit 3000).
 app.listen(PORT, () => {

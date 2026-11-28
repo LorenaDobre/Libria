@@ -1,5 +1,11 @@
+
 // Selectam zona dedicata contului utilizatorului.
 const meniuCont = document.getElementById('meniu-cont');
+
+// F8 - Selectam butonul pentru accesarea chestionarului.
+const butonDescopera = document.getElementById(
+    'buton-descopera'
+);
 
 // Cream un link pentru meniul de navigare.
 function creeazaLinkNavigare(text, adresa, principal = false) {
@@ -24,10 +30,25 @@ function creeazaLinkNavigare(text, adresa, principal = false) {
     return link;
 }
 
+// F8 - Gestionam vizibilitatea butonului pentru chestionar.
+function afiseazaButonDescopera(vizibil) {
+
+    if (butonDescopera) {
+
+        butonDescopera.classList.toggle(
+            'd-none',
+            !vizibil
+        );
+    }
+}
+
 // Afisam meniul pentru vizitatorii neautentificati.
 function afiseazaMeniuVizitator() {
 
     meniuCont.replaceChildren();
+
+    // Vizitatorii pot completa chestionarul temporar.
+    afiseazaButonDescopera(true);
 
     const autentificare = creeazaLinkNavigare(
         'Autentificare',
@@ -208,6 +229,7 @@ async function deconecteazaUtilizator() {
         }
 
         // Eliminam preferintele temporare din browser.
+        // F8 - Preferintele personale raman salvate in PostgreSQL.
         sessionStorage.removeItem('libriaPreferinte');
 
         // Revenim la catalog.
@@ -221,8 +243,11 @@ async function deconecteazaUtilizator() {
     }
 }
 
-// Afisam meniul utilizatorului autentificat.
-function afiseazaMeniuUtilizator(utilizator) {
+// F7/F8 - Afisam meniul utilizatorului autentificat.
+function afiseazaMeniuUtilizator(
+    utilizator,
+    arePreferinte = false
+) {
 
     meniuCont.replaceChildren();
 
@@ -232,6 +257,66 @@ function afiseazaMeniuUtilizator(utilizator) {
     salut.className = 'fw-semibold';
     salut.style.color = '#58406f';
     salut.textContent = 'Bună, ' + utilizator.name + '!';
+
+    meniuCont.appendChild(salut);
+
+    // F8 - Gestionam meniul cititorului in functie
+    // de existenta preferintelor personale.
+    if (utilizator.role === 'reader') {
+
+        if (arePreferinte === true) {
+
+            // Cititorul a completat deja chestionarul.
+            // Ascundem accesul la completarea initiala.
+            afiseazaButonDescopera(false);
+
+            // Afisam accesul la profilul personal.
+            const preferintePersonale = creeazaLinkNavigare(
+                'Preferințele mele',
+                '/preferinte-personale.html'
+            );
+
+            meniuCont.appendChild(preferintePersonale);
+
+        } else if (arePreferinte === false) {
+
+            // Cititorul nu are inca preferinte salvate.
+            // Afisam butonul pentru completarea chestionarului.
+            afiseazaButonDescopera(true);
+
+            // Pe paginile fara butonul static,
+            // cream un link catre chestionar.
+            if (!butonDescopera) {
+
+                const descopera = creeazaLinkNavigare(
+                    'Descoperă cărți pentru tine',
+                    '/preferinte.html'
+                );
+
+                meniuCont.appendChild(descopera);
+            }
+
+        } else {
+
+            // Nu afisam optiuni incorecte daca API-ul
+            // nu a putut verifica preferintele.
+            afiseazaButonDescopera(false);
+
+            const informare = document.createElement('span');
+
+            informare.className = 'text-muted small';
+
+            informare.textContent =
+                'Preferințele nu pot fi verificate momentan.';
+
+            meniuCont.appendChild(informare);
+        }
+
+    } else {
+
+        // Administratorul poate utiliza chestionarul temporar.
+        afiseazaButonDescopera(true);
+    }
 
     // Cream butonul de deconectare.
     const butonDeconectare = document.createElement('button');
@@ -252,15 +337,18 @@ function afiseazaMeniuUtilizator(utilizator) {
         confirmaDeconectarea
     );
 
-    meniuCont.append(salut, butonDeconectare);
+    meniuCont.appendChild(butonDeconectare);
 }
 
-// F7 - Verificam daca exista un utilizator autentificat.
+// F7/F8 - Verificam sesiunea si preferintele personale.
 async function incarcaMeniuCont() {
 
     if (!meniuCont) {
         return;
     }
+
+    // Ascundem butonul pana la verificarea contului.
+    afiseazaButonDescopera(false);
 
     try {
 
@@ -282,7 +370,51 @@ async function incarcaMeniuCont() {
         // Preluam datele utilizatorului autentificat.
         const rezultat = await raspuns.json();
 
-        afiseazaMeniuUtilizator(rezultat.utilizator);
+        const utilizator = rezultat.utilizator;
+
+        let arePreferinte = false;
+
+        // F8 - Verificam preferintele numai pentru cititori.
+        if (utilizator.role === 'reader') {
+
+            try {
+
+                const raspunsPreferinte = await fetch(
+                    '/api/preferences',
+                    {
+                        cache: 'no-store'
+                    }
+                );
+
+                if (!raspunsPreferinte.ok) {
+
+                    throw new Error(
+                        'Nu s-au putut verifica preferintele.'
+                    );
+                }
+
+                const rezultatPreferinte =
+                    await raspunsPreferinte.json();
+
+                // Verificam daca exista preferinte in PostgreSQL.
+                arePreferinte =
+                    rezultatPreferinte.preferinte != null;
+
+            } catch (eroare) {
+
+                // Pastram accesul la deconectare chiar daca
+                // verificarea preferintelor a esuat.
+                arePreferinte = null;
+
+                console.error(eroare);
+            }
+        }
+
+        // Afisam meniul corespunzator situatiei utilizatorului.
+        afiseazaMeniuUtilizator(
+            utilizator,
+            arePreferinte
+        );
 
     } catch (eroare) {
 

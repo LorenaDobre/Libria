@@ -1,0 +1,128 @@
+/* Culorile utilizate in aplicatia Libria. */
+:root {
+    --mov: #58406f;
+    --mov-inchis: #372748;
+    --crem: #faf7f2;
+    --text: #30283a;
+}
+
+/* Stilul general al paginii. */
+body {
+    background: var(--crem);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Bara de navigare. */
+.navbar-libria {
+    background: #fff;
+    border-bottom: 1px solid #eee7ef;
+}
+
+.brand {
+    color: var(--mov-inchis);
+    font-family: Georgia, serif;
+    font-size: 1.8rem;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+    .brand:hover {
+        color: var(--mov);
+    }
+
+.nav-subtitle {
+    color: #74677d;
+    font-size: 0.9rem;
+}
+
+/* Containerul principal al formularului. */
+.auth-container {
+    width: 100%;
+    max-width: 480px;
+    margin: 50px auto;
+}
+
+/* Cardul formularului. */
+.auth-card {
+    background: white;
+    padding: 32px;
+    border-radius: 16px;
+    border: 1px solid #eee7ef;
+    box-shadow: 0 5px 20px rgba(45, 30, 55, 0.06);
+}
+
+/* Titlul formularului. */
+.auth-title {
+    font-family: Georgia, serif;
+    color: var(--mov-inchis);
+    font-weight: bold;
+    text-align: center;
+}
+
+/* Textul introductiv. */
+.auth-subtitle {
+    color: #756a7c;
+    text-align: center;
+}
+
+/* Evidentierea campului selectat. */
+.form-control:focus {
+    border-color: #9875ac;
+    box-shadow: 0 0 0 0.2rem rgba(152, 117, 172, 0.15);
+}
+
+/* Butonul principal al formularului. */
+.btn-libria {
+    background-color: var(--mov);
+    color: white;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-weight: 600;
+}
+
+    .btn-libria:hover,
+    .btn-libria:focus,
+    .btn-libria:disabled {
+        background-color: var(--mov-inchis);
+        color: white;
+    }
+
+/* Linkurile dintre paginile de autentificare. */
+.auth-link {
+    color: var(--mov);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .auth-link:hover {
+        color: var(--mov-inchis);
+        text-decoration: underline;
+    }
+
+/* Subsolul paginii. */
+footer {
+    margin-top: auto;
+    padding: 25px;
+    border-top: 1px solid #eae1ec;
+    color: #756a7c;
+    text-align: center;
+}
+
+/* Adaptarea interfetei pentru telefoane. */
+@media (max-width: 576px) {
+    .nav-subtitle {
+        display: none;
+    }
+
+    .auth-container {
+        margin: 30px auto;
+    }
+
+    .auth-card {
+        padding: 24px;
+    }
+}

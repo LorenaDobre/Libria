@@ -124,9 +124,20 @@
 <body>
 
     <nav class="navbar px-4 py-3">
-        <div class="container">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+
             <a class="navbar-brand" href="/">Libria</a>
-            <a href="/">Catalogul de carti</a>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                <a href="/">Catalogul de carti</a>
+
+                <!-- F7 - Meniul dinamic al utilizatorului. -->
+                <div id="meniu-cont"
+                     class="d-flex flex-wrap align-items-center gap-2 bg-white rounded-3 p-2">
+                </div>
+
+            </div>
         </div>
     </nav>
 
@@ -210,14 +221,19 @@
     </main>
 
     <script>
+        // @ts-nocheck
+
+        // F2 - Afisam genurile si temele cartii sub forma de etichete.
         function afiseazaEtichete(container, valoare) {
             container.replaceChildren();
 
+            // Transformam textul primit intr-o lista de genuri sau teme.
             const elemente = (valoare || 'Nespecificat')
                 .split(',')
                 .map(text => text.trim())
                 .filter(Boolean);
 
+            // Cream cate o eticheta HTML pentru fiecare element.
             elemente.forEach(text => {
                 const badge = document.createElement('span');
                 badge.className = 'detail-badge';
@@ -226,7 +242,10 @@
             });
         }
 
+        // F2 - Incarcam detaliile unei carti folosind ID-ul din URL.
         async function incarcaDetalii() {
+
+            // Citim parametrul id din adresa, de exemplu: book.html?id=5.
             const params = new URLSearchParams(
                 window.location.search
             );
@@ -237,6 +256,7 @@
             const errorBox = document.getElementById('error');
             const details = document.getElementById('bookDetails');
 
+            // Verificam daca ID-ul exista si este un numar intreg pozitiv.
             if (!id || !/^[1-9]\d*$/.test(id)) {
                 loading.classList.add('d-none');
                 errorBox.textContent =
@@ -246,10 +266,13 @@
             }
 
             try {
+                // Trimitem o cerere GET catre server pentru cartea selectata.
+                // Serverul foloseste Book.getById(id) pentru datele din PostgreSQL.
                 const response = await fetch(
                     '/api/books/' + encodeURIComponent(id)
                 );
 
+                // Tratam cazul in care cartea nu exista sau apare o eroare.
                 if (!response.ok) {
                     throw new Error(
                         response.status === 404
@@ -258,8 +281,10 @@
                     );
                 }
 
+                // Transformam raspunsul JSON intr-un obiect JavaScript.
                 const carte = await response.json();
 
+                // F2 - Completam dinamic pagina cu informatiile cartii.
                 document.title = carte.title + ' - Libria';
 
                 document.getElementById('bookTitle')
@@ -281,6 +306,7 @@
                     .textContent =
                     carte.pages ?? 'Nespecificat';
 
+                // Afisam genurile si temele folosind functia afiseazaEtichete().
                 afiseazaEtichete(
                     document.getElementById('bookGenres'),
                     carte.genres
@@ -297,6 +323,8 @@
 
                 placeholder.textContent = carte.title;
 
+                // Afisam coperta, iar daca lipseste sau nu se incarca,
+                // folosim un element alternativ cu titlul cartii.
                 if (carte.cover_url) {
                     cover.onload = () => {
                         cover.classList.remove('d-none');
@@ -313,18 +341,25 @@
                     placeholder.classList.remove('d-none');
                 }
 
+                // Facem vizibila sectiunea cu detaliile cartii.
                 details.classList.remove('d-none');
 
             } catch (error) {
+                // Afisam un mesaj daca solicitarea catre server esueaza.
                 errorBox.textContent = error.message;
                 errorBox.classList.remove('d-none');
             } finally {
+                // Ascundem mesajul de incarcare indiferent de rezultat.
                 loading.classList.add('d-none');
             }
         }
 
+        // Pornim incarcarea detaliilor la deschiderea paginii.
         incarcaDetalii();
     </script>
+
+    <!-- F7 - Incarcam meniul de autentificare si deconectare. -->
+    <script src="/js/navigation.js"></script>
 
 </body>
 </html>

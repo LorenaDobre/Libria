@@ -1,25 +1,115 @@
-﻿
+﻿// Incarcam variabilele de configurare din fisierul .env.
 require('dotenv').config();
 
+// Importam Express, modelele si serviciul de recomandari.
 const express = require('express');
 const path = require('path');
+
+// Importam biblioteca pentru gestionarea sesiunilor.
+const session = require('express-session');
+
+// Importam mecanismul de stocare a sesiunilor in PostgreSQL.
+const PgSession = require('connect-pg-simple')(session);
+
 const Book = require('./Models/Book');
 const Genre = require('./Models/Genre');
 const Theme = require('./Models/Theme');
 
+// Importam conexiunea la PostgreSQL.
 const db = require('./config/database');
+
 const {
     valideazaPreferinte,
     genereazaRecomandari
 } = require('./services/recommendationService');
 
+// Importam serviciul de autentificare.
+const {
+    inregistreazaUtilizator,
+    autentificaUtilizator
+} = require('./services/authService');
+
+// Importam middleware-ul de autentificare.
+const {
+    necesitaAutentificare
+} = require('./middleware/auth');
+
+// Importam protectia impotriva cererilor repetate.
+const {
+    limitareAutentificare,
+    limitareInregistrare
+} = require('./middleware/authRateLimit');
+
+// Initializam serverul Express si stabilim portul.
 const app = express();
+
+// Verificam existenta cheii secrete pentru sesiuni.
+if (!process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET nu este configurat.');
+}
+
+// Configuram sesiunile de autentificare.
+app.use(session({
+
+    // Salvam sesiunile in baza de date PostgreSQL.
+    store: new PgSession({
+        pool: db,
+        tableName: 'user_sessions',
+        createTableIfMissing: true
+    }),
+
+    // Stabilim numele cookie-ului de sesiune.
+    name: 'libria.sid',
+
+    // Utilizam cheia secreta din fisierul .env.
+    secret: process.env.SESSION_SECRET,
+
+    // Evitam salvarea inutila a sesiunilor nemodificate.
+    resave: false,
+
+    // Nu salvam sesiunile neinitializate.
+    saveUninitialized: false,
+
+    // Configuram proprietatile cookie-ului.
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000
+    }
+}));
+
 const PORT = process.env.PORT || 3000;
 
+// Permitem primirea datelor JSON si servirea paginilor HTML, CSS si JS.
 app.use(express.json());
+
+// Protejam cererile care modifica datele impotriva CSRF.
+app.use('/api', (req, res, next) => {
+
+    const metodeProtejate = [
+        'POST', 'PUT', 'PATCH', 'DELETE'
+    ];
+
+    if (metodeProtejate.includes(req.method)) {
+
+        const origine = req.get('origin');
+        const originePermisa = `${req.protocol}://${req.get('host')}`;
+
+        if (origine !== originePermisa) {
+
+            return res.status(403).json({
+                error: 'Originea cererii nu este permisa.'
+            });
+        }
+    }
+
+    next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Verificarea functionarii serverului
+// Verificarea functionarii serverului.
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'ok',
@@ -27,43 +117,54 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// F1 - Afisarea tuturor cartilor
+// F1 - Endpoint GET care returneaza toate cartile din catalog.
 app.get('/api/books', async (req, res) => {
     try {
+        // Modelul Book preia cartile din PostgreSQL.
         const books = await Book.getAll();
+
+        // Trimitem lista cartilor catre frontend in format JSON.
         res.json(books);
+
     } catch (error) {
         console.error(
             'Eroare la incarcarea cartilor:',
             error.message
         );
 
+        // Codul 500 indica o eroare interna a serverului.
         res.status(500).json({
             error: 'Nu s-a putut incarca catalogul.'
         });
     }
 });
 
-// F2 - Detaliile unei carti selectate
+// F2 - Endpoint GET care returneaza detaliile unei carti dupa ID.
 app.get('/api/books/:id', async (req, res) => {
     try {
+        // Citim ID-ul cartii din adresa URL.
         const id = Number(req.params.id);
 
+        // Verificam daca ID-ul este un numar intreg pozitiv.
         if (!Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({
                 error: 'Identificatorul cartii este invalid.'
             });
         }
 
+        // Cautam cartea in baza de date dupa ID.
         const book = await Book.getById(id);
 
+        // Returnam 404 daca nu exista cartea solicitata.
         if (!book) {
             return res.status(404).json({
                 error: 'Cartea nu a fost gasita.'
             });
         }
 
+        // Trimitem detaliile cartii catre pagina book.html.
         res.json(book);
+
     } catch (error) {
         console.error(
             'Eroare la incarcarea detaliilor cartii:',
@@ -76,11 +177,14 @@ app.get('/api/books/:id', async (req, res) => {
     }
 });
 
-// F3 - Preluarea genurilor literare pentru filtrare
+// F3/F4 - Endpoint GET pentru genurile folosite la filtrare si in chestionar.
 app.get('/api/genres', async (req, res) => {
     try {
+        // Modelul Genre preia lista genurilor din PostgreSQL.
         const genres = await Genre.getAll();
+
         res.json(genres);
+
     } catch (error) {
         console.error(
             'Eroare la incarcarea genurilor:',
@@ -93,11 +197,14 @@ app.get('/api/genres', async (req, res) => {
     }
 });
 
-// F4 - Preluarea temelor literare pentru chestionar
+// F4 - Endpoint GET pentru temele literare din chestionar.
 app.get('/api/themes', async (req, res) => {
     try {
+        // Modelul Theme preia lista temelor din PostgreSQL.
         const themes = await Theme.getAll();
+
         res.json(themes);
+
     } catch (error) {
         console.error(
             'Eroare la incarcarea temelor:',
@@ -110,10 +217,13 @@ app.get('/api/themes', async (req, res) => {
     }
 });
 
-
+// F5 - Endpoint POST care genereaza recomandari personalizate.
 app.post('/api/recommendations', async (req, res) => {
+
+    // Primim preferintele trimise de frontend in corpul cererii JSON.
     const preferinte = req.body;
 
+    // Verificam daca utilizatorul a selectat genuri, teme si lungime.
     if (!valideazaPreferinte(preferinte)) {
         return res.status(400).json({
             error: 'Selecteaza cel putin un gen, o tema si lungimea cartilor.'
@@ -121,6 +231,8 @@ app.post('/api/recommendations', async (req, res) => {
     }
 
     try {
+        // F5 - Citim cartile active impreuna cu ID-urile genurilor si temelor.
+        // Tabelele book_genres si book_themes stabilesc relatiile dintre carti si criterii.
         const rezultat = await db.query(`
             SELECT
                 b.*,
@@ -138,18 +250,20 @@ app.post('/api/recommendations', async (req, res) => {
             WHERE b.is_active = TRUE
         `);
 
+        // Transformam ID-urile genurilor si temelor in valori numerice.
         const carti = rezultat.rows.map(carte => ({
             ...carte,
             genre_ids: carte.genre_ids.map(Number),
             theme_ids: carte.theme_ids.map(Number)
         }));
 
-        // Verificam si daca ID-urile trimise exista in baza de date.
+        // F5 - Verificam daca genurile si temele selectate exista in baza de date.
         const [genuri, teme] = await Promise.all([
             db.query('SELECT id FROM genres'),
             db.query('SELECT id FROM themes')
         ]);
 
+        // Set permite verificarea rapida a existentei unui ID.
         const idGenuri = new Set(genuri.rows.map(g => Number(g.id)));
         const idTeme = new Set(teme.rows.map(t => Number(t.id)));
 
@@ -157,17 +271,22 @@ app.post('/api/recommendations', async (req, res) => {
             preferinte.genres.every(id => idGenuri.has(id)) &&
             preferinte.themes.every(id => idTeme.has(id));
 
+        // Returnam eroare 400 daca exista ID-uri necunoscute.
         if (!valide) {
             return res.status(400).json({
                 error: 'Genurile sau temele selectate nu sunt valide.'
             });
         }
 
+        // F5 - Apelam algoritmul care calculeaza scorurile 50/30/20.
+        // Rezultatele sunt filtrate si sortate descrescator dupa compatibilitate.
         const recomandari = genereazaRecomandari(
             carti,
             preferinte
         );
 
+        // F5/F6 - Trimitem recomandarile si punctajele catre recomadari.html.
+        // Frontend-ul foloseste scoreDetails pentru explicatiile F6.
         res.json(recomandari);
 
     } catch (eroare) {
@@ -179,7 +298,123 @@ app.post('/api/recommendations', async (req, res) => {
     }
 });
 
+// F7 - Inregistrarea unui utilizator nou.
+app.post('/api/auth/register', limitareInregistrare, async (req, res) => {
+    try {
+        const { name, email, password } = req.body || {};
 
+        const rezultat = await inregistreazaUtilizator(
+            name,
+            email,
+            password
+        );
+
+        // Returnam eventualele erori de validare.
+        if (rezultat.error) {
+            return res.status(rezultat.status).json({
+                error: rezultat.error
+            });
+        }
+
+        res.status(201).json({
+            message: 'Contul a fost creat cu succes.',
+            utilizator: rezultat.utilizator
+        });
+
+    } catch (error) {
+        console.error('Eroare la inregistrare:', error.message);
+
+        res.status(500).json({
+            error: 'Nu s-a putut crea contul.'
+        });
+    }
+});
+
+// F7 - Autentificarea unui utilizator.
+app.post('/api/auth/login', limitareAutentificare, async (req, res) => {
+    try {
+        const { email, password } = req.body || {};
+
+        const rezultat = await autentificaUtilizator(
+            email,
+            password
+        );
+
+        // Verificam rezultatul autentificarii.
+        if (rezultat.error) {
+            return res.status(rezultat.status).json({
+                error: rezultat.error
+            });
+        }
+
+        // Regeneram sesiunea pentru a preveni fixarea sesiunii.
+        req.session.regenerate((error) => {
+            if (error) {
+                return res.status(500).json({
+                    error: 'Nu s-a putut initializa sesiunea.'
+                });
+            }
+
+            // Salvam identificatorul utilizatorului in sesiune.
+            req.session.userId = rezultat.utilizator.id;
+
+            // Salvam sesiunea inainte de a trimite raspunsul.
+            req.session.save((error) => {
+                if (error) {
+                    return res.status(500).json({
+                        error: 'Nu s-a putut salva sesiunea.'
+                    });
+                }
+
+                res.json({
+                    message: 'Autentificare reusita.',
+                    utilizator: rezultat.utilizator
+                });
+            });
+        });
+
+    } catch (error) {
+        console.error('Eroare la autentificare:', error.message);
+
+        res.status(500).json({
+            error: 'Autentificarea nu a putut fi realizata.'
+        });
+    }
+});
+
+// F7 - Identificarea utilizatorului autentificat.
+app.get('/api/auth/me', necesitaAutentificare, (req, res) => {
+    res.json({
+        utilizator: req.user
+    });
+});
+
+// F7 - Deconectarea utilizatorului.
+app.post('/api/auth/logout', (req, res) => {
+
+    // Eliminam sesiunea din mecanismul de stocare.
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).json({
+                error: 'Deconectarea nu a putut fi realizata.'
+            });
+        }
+
+        // Eliminam cookie-ul de sesiune din browser.
+        res.clearCookie('libria.sid', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            path: '/'
+        });
+
+        res.json({
+            message: 'Deconectare reusita.'
+        });
+    });
+});
+
+// Pornim serverul Express pe portul configurat (implicit 3000).
 app.listen(PORT, () => {
     console.log(
         `Libria ruleaza la http://localhost:${PORT}`

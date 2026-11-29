@@ -2,7 +2,7 @@
 const db = require('../config/database');
 const UserPreference = require('../Models/UserPreference');
 
-// F8 - Validam preferintele personale primite de la client.
+// F8/F13 - Validam preferintele personale primite de la client.
 function valideazaPreferintePersonale(preferinte) {
 
     if (!preferinte || typeof preferinte !== 'object') {
@@ -74,8 +74,10 @@ function valideazaPreferintePersonale(preferinte) {
     return null;
 }
 
-// F8 - Salvam preferintele asociate contului cititorului.
-async function salveazaPreferintePersonale(userId, preferinte) {
+
+// F8/F13 - Pregatim preferintele pentru salvare sau actualizare.
+// Reutilizam aceeasi validare pentru ambele operatii.
+async function pregatestePreferintePersonale(preferinte) {
 
     const eroare = valideazaPreferintePersonale(preferinte);
 
@@ -141,14 +143,33 @@ async function salveazaPreferintePersonale(userId, preferinte) {
         };
     }
 
+    // Returnam preferintele validate si normalizate.
+    return {
+        preferinte: preferinteNormalizate
+    };
+}
+
+
+// F8 - Salvam pentru prima data preferintele cititorului.
+async function salveazaPreferintePersonale(userId, preferinte) {
+
+    // Validam si pregatim preferintele primite.
+    const rezultat = await pregatestePreferintePersonale(
+        preferinte
+    );
+
+    if (rezultat.error) {
+        return rezultat;
+    }
+
     // Salvam preferintele prin intermediul modelului.
     const salvate = await UserPreference.create(
         userId,
-        preferinteNormalizate
+        rezultat.preferinte
     );
 
     // F8 - Nu suprascriem preferintele existente.
-    // Actualizarea va fi implementata la F13.
+    // Pentru modificarea acestora utilizam functia F13.
     if (!salvate) {
         return {
             error: 'Exista deja preferinte salvate pentru acest cont.',
@@ -157,11 +178,47 @@ async function salveazaPreferintePersonale(userId, preferinte) {
     }
 
     return {
-        preferinte: preferinteNormalizate
+        preferinte: rezultat.preferinte
     };
 }
 
-// F8 - Incarcam preferintele personale ale cititorului.
+
+// F13 - Actualizam preferintele existente ale cititorului.
+async function actualizeazaPreferintePersonale(userId, preferinte) {
+
+    // Aplicam aceleasi reguli de validare utilizate la F8.
+    const rezultat = await pregatestePreferintePersonale(
+        preferinte
+    );
+
+    if (rezultat.error) {
+        return rezultat;
+    }
+
+    // Actualizam preferintele prin intermediul modelului.
+    // Modelul executa modificarile intr-o tranzactie SQL.
+    const actualizate = await UserPreference.update(
+        userId,
+        rezultat.preferinte
+    );
+
+    // F13 - Actualizarea este posibila numai daca
+    // utilizatorul are deja preferinte salvate.
+    if (!actualizate) {
+        return {
+            error: 'Nu exista preferinte salvate pentru acest cont.',
+            status: 404
+        };
+    }
+
+    // Returnam noile preferinte dupa actualizarea cu succes.
+    return {
+        preferinte: rezultat.preferinte
+    };
+}
+
+
+// F8/F13 - Incarcam preferintele personale ale cititorului.
 async function incarcaPreferintePersonale(userId) {
 
     const preferinte = await UserPreference.findByUserId(userId);
@@ -169,9 +226,11 @@ async function incarcaPreferintePersonale(userId) {
     return preferinte;
 }
 
+
 // Exportam functiile utilizate de server.
 module.exports = {
     valideazaPreferintePersonale,
     salveazaPreferintePersonale,
+    actualizeazaPreferintePersonale,
     incarcaPreferintePersonale
 };

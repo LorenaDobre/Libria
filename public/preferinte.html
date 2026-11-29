@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Chestionar de preferințe | Libria</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -55,7 +56,7 @@
             background: var(--mov);
         }
 
-        .step-panel[hidden] {
+        [hidden] {
             display: none !important;
         }
 
@@ -105,6 +106,11 @@
                 outline-offset: 2px;
             }
 
+            .choice input:disabled + label {
+                cursor: not-allowed;
+                opacity: 0.7;
+            }
+
         .btn-libria {
             background: var(--mov);
             color: white;
@@ -139,6 +145,15 @@
                 border-bottom: none;
             }
 
+        /* F13 - Mesaj informativ pentru modul de editare. */
+        .informatii-editare {
+            background: #f0e8fa;
+            color: var(--mov-inchis);
+            border: 1px solid #e1d3f0;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
         @media (max-width: 576px) {
             .quiz-card {
                 padding: 20px;
@@ -150,9 +165,12 @@
 <body>
 
     <nav class="navbar navbar-dark py-3">
+
         <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
 
-            <a class="navbar-brand" href="/index.html">Libria</a>
+            <a class="navbar-brand" href="/index.html">
+                Libria
+            </a>
 
             <div class="d-flex flex-wrap align-items-center gap-3">
 
@@ -173,54 +191,105 @@
     <main class="container quiz-container py-5">
 
         <header class="text-center mb-4">
-            <p class="text-mov fw-semibold">
+
+            <p id="eticheta-chestionar"
+               class="text-mov fw-semibold">
                 DESCOPERĂ-ȚI URMĂTOAREA LECTURĂ
             </p>
 
-            <h1 class="fw-bold">
+            <h1 id="titlu-chestionar" class="fw-bold">
                 Chestionar de preferințe
             </h1>
 
-            <p class="text-muted">
+            <p id="descriere-chestionar" class="text-muted">
                 Răspunde la câteva întrebări pentru a ne ajuta
                 să descoperim ce cărți ți se potrivesc.
             </p>
 
-            <p class="small text-muted">
+            <p id="informatii-cont" class="small text-muted">
                 Nu ai nevoie de cont.
             </p>
+
         </header>
+
+        <!-- F8/F13 - Verificam accesul inainte de afisarea formularului. -->
+        <div id="mesaj-incarcare"
+             class="alert alert-info"
+             role="status">
+
+            Se încarcă chestionarul...
+
+        </div>
+
+        <!-- F13 - Informatii despre modificarea preferintelor existente. -->
+        <div id="informatii-editare"
+             class="informatii-editare mb-4"
+             hidden>
+
+            <strong>Preferințele tale actuale sunt deja selectate.</strong>
+
+            <p class="mb-0 mt-2">
+                Modifică răspunsurile dorite și confirmă actualizarea.
+                Libria va recalcula scorurile de compatibilitate
+                și va genera un nou clasament de recomandări.
+                Recomandările anterioare vor rămâne în istoricul tău.
+            </p>
+
+        </div>
 
         <section class="quiz-card">
 
-            <div class="d-flex justify-content-between mb-2">
-                <span id="indicator-pas" class="fw-semibold">
-                    Pasul 1 din 6
-                </span>
-
-                <span id="procent-progres" class="text-muted">
-                    17%
-                </span>
+            <!-- Mesaje pentru erori de incarcare sau validare. -->
+            <div id="mesaj-eroare"
+                 class="alert alert-danger d-none"
+                 role="alert">
             </div>
 
-            <div class="progress mb-4"
-                 id="bara-progres"
-                 role="progressbar"
-                 aria-label="Progres chestionar"
-                 aria-valuemin="0"
-                 aria-valuemax="100"
-                 aria-valuenow="17">
+            <button type="button"
+                    id="buton-reincarcare"
+                    class="btn btn-outline-secondary mb-3 d-none">
 
-                <div id="umplere-progres"
-                     class="progress-bar"
-                     style="width: 17%">
+                Reîncarcă chestionarul
+
+            </button>
+
+            <!-- F4 - Bara de progres a chestionarului. -->
+            <div id="zona-progres" hidden>
+
+                <div class="d-flex justify-content-between mb-2">
+
+                    <span id="indicator-pas" class="fw-semibold">
+                        Pasul 1 din 6
+                    </span>
+
+                    <span id="procent-progres" class="text-muted">
+                        17%
+                    </span>
+
                 </div>
+
+                <div class="progress mb-4"
+                     id="bara-progres"
+                     role="progressbar"
+                     aria-label="Progres chestionar"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="17">
+
+                    <div id="umplere-progres"
+                         class="progress-bar"
+                         style="width: 17%">
+                    </div>
+
+                </div>
+
             </div>
 
-            <form id="formular-preferinte" novalidate>
+            <form id="formular-preferinte" novalidate hidden>
 
-                <!-- PASUL 1 -->
+                <!-- PASUL 1 - Genuri literare. -->
                 <fieldset class="step-panel" data-step="0">
+
                     <legend class="h4 fw-bold">
                         1. Ce genuri literare preferi?
                     </legend>
@@ -232,10 +301,12 @@
                     <div id="lista-genuri" class="option-grid">
                         <p>Se încarcă genurile...</p>
                     </div>
+
                 </fieldset>
 
-                <!-- PASUL 2 -->
+                <!-- PASUL 2 - Teme de interes. -->
                 <fieldset class="step-panel" data-step="1" hidden>
+
                     <legend class="h4 fw-bold">
                         2. Ce teme te interesează?
                     </legend>
@@ -247,10 +318,12 @@
                     <div id="lista-teme" class="option-grid">
                         <p>Se încarcă temele...</p>
                     </div>
+
                 </fieldset>
 
-                <!-- PASUL 3 -->
+                <!-- PASUL 3 - Lungimea cartilor. -->
                 <fieldset class="step-panel" data-step="2" hidden>
+
                     <legend class="h4 fw-bold">
                         3. Cât de lungi preferi cărțile?
                     </legend>
@@ -262,42 +335,56 @@
                     <div class="option-grid">
 
                         <div class="choice">
-                            <input type="radio" name="bookLength"
-                                   id="lungime-scurta" value="scurta">
+                            <input type="radio"
+                                   name="bookLength"
+                                   id="lungime-scurta"
+                                   value="scurta">
+
                             <label for="lungime-scurta">
                                 Scurte – până la 200 de pagini
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="bookLength"
-                                   id="lungime-medie" value="medie">
+                            <input type="radio"
+                                   name="bookLength"
+                                   id="lungime-medie"
+                                   value="medie">
+
                             <label for="lungime-medie">
                                 Medii – 201–400 de pagini
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="bookLength"
-                                   id="lungime-lunga" value="lunga">
+                            <input type="radio"
+                                   name="bookLength"
+                                   id="lungime-lunga"
+                                   value="lunga">
+
                             <label for="lungime-lunga">
                                 Lungi – peste 400 de pagini
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="bookLength"
-                                   id="lungime-oricare" value="oricare">
+                            <input type="radio"
+                                   name="bookLength"
+                                   id="lungime-oricare"
+                                   value="oricare">
+
                             <label for="lungime-oricare">
                                 Nu am o preferință
                             </label>
                         </div>
 
                     </div>
+
                 </fieldset>
 
-                <!-- PASUL 4 -->
+                <!-- PASUL 4 - Atmosfera preferata. -->
                 <fieldset class="step-panel" data-step="3" hidden>
+
                     <legend class="h4 fw-bold">
                         4. Ce atmosferă preferi?
                     </legend>
@@ -309,40 +396,79 @@
                     <div class="option-grid">
 
                         <div class="choice">
-                            <input type="radio" name="mood"
-                                   id="mood-relaxanta" value="relaxanta">
-                            <label for="mood-relaxanta">Relaxantă</label>
+                            <input type="radio"
+                                   name="mood"
+                                   id="mood-relaxanta"
+                                   value="relaxanta">
+
+                            <label for="mood-relaxanta">
+                                Relaxantă
+                            </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="mood"
-                                   id="mood-misterioasa" value="misterioasa">
-                            <label for="mood-misterioasa">Misterioasă</label>
+                            <input type="radio"
+                                   name="mood"
+                                   id="mood-misterioasa"
+                                   value="misterioasa">
+
+                            <label for="mood-misterioasa">
+                                Misterioasă
+                            </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="mood"
-                                   id="mood-emotionanta" value="emotionanta">
-                            <label for="mood-emotionanta">Emoționantă</label>
+                            <input type="radio"
+                                   name="mood"
+                                   id="mood-emotionanta"
+                                   value="emotionanta">
+
+                            <label for="mood-emotionanta">
+                                Emoționantă
+                            </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="mood"
-                                   id="mood-suspans" value="suspans">
-                            <label for="mood-suspans">Plină de suspans</label>
+                            <input type="radio"
+                                   name="mood"
+                                   id="mood-suspans"
+                                   value="suspans">
+
+                            <label for="mood-suspans">
+                                Plină de suspans
+                            </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="mood"
-                                   id="mood-oricare" value="oricare">
-                            <label for="mood-oricare">Nu contează</label>
+                            <input type="radio"
+                                   name="mood"
+                                   id="mood-oricare"
+                                   value="oricare">
+
+                            <label for="mood-oricare">
+                                Nu contează
+                            </label>
+                        </div>
+
+                        <!-- F13 - Permitem eliminarea unui raspuns optional. -->
+                        <div class="choice">
+                            <input type="radio"
+                                   name="mood"
+                                   id="mood-nespecificat"
+                                   value="">
+
+                            <label for="mood-nespecificat">
+                                Prefer să nu răspund
+                            </label>
                         </div>
 
                     </div>
+
                 </fieldset>
 
-                <!-- PASUL 5 -->
+                <!-- PASUL 5 - Ritmul narativ. -->
                 <fieldset class="step-panel" data-step="4" hidden>
+
                     <legend class="h4 fw-bold">
                         5. Ce ritm narativ preferi?
                     </legend>
@@ -354,42 +480,68 @@
                     <div class="option-grid">
 
                         <div class="choice">
-                            <input type="radio" name="pace"
-                                   id="pace-lent" value="lent">
+                            <input type="radio"
+                                   name="pace"
+                                   id="pace-lent"
+                                   value="lent">
+
                             <label for="pace-lent">
                                 Lent, cu multe detalii
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="pace"
-                                   id="pace-echilibrat" value="echilibrat">
+                            <input type="radio"
+                                   name="pace"
+                                   id="pace-echilibrat"
+                                   value="echilibrat">
+
                             <label for="pace-echilibrat">
                                 Echilibrat
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="pace"
-                                   id="pace-alert" value="alert">
+                            <input type="radio"
+                                   name="pace"
+                                   id="pace-alert"
+                                   value="alert">
+
                             <label for="pace-alert">
                                 Alert, cu multă acțiune
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="pace"
-                                   id="pace-oricare" value="oricare">
+                            <input type="radio"
+                                   name="pace"
+                                   id="pace-oricare"
+                                   value="oricare">
+
                             <label for="pace-oricare">
                                 Nu contează
                             </label>
                         </div>
 
+                        <!-- F13 - Permitem eliminarea unui raspuns optional. -->
+                        <div class="choice">
+                            <input type="radio"
+                                   name="pace"
+                                   id="pace-nespecificat"
+                                   value="">
+
+                            <label for="pace-nespecificat">
+                                Prefer să nu răspund
+                            </label>
+                        </div>
+
                     </div>
+
                 </fieldset>
 
-                <!-- PASUL 6 -->
+                <!-- PASUL 6 - Prioritatea utilizatorului. -->
                 <fieldset class="step-panel" data-step="5" hidden>
+
                     <legend class="h4 fw-bold">
                         6. Ce contează cel mai mult pentru tine?
                     </legend>
@@ -401,85 +553,113 @@
                     <div class="option-grid">
 
                         <div class="choice">
-                            <input type="radio" name="priority"
-                                   id="priority-genuri" value="genres">
+                            <input type="radio"
+                                   name="priority"
+                                   id="priority-genuri"
+                                   value="genres">
+
                             <label for="priority-genuri">
                                 Genul literar
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="priority"
-                                   id="priority-teme" value="themes">
+                            <input type="radio"
+                                   name="priority"
+                                   id="priority-teme"
+                                   value="themes">
+
                             <label for="priority-teme">
                                 Temele abordate
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="priority"
-                                   id="priority-lungime" value="bookLength">
+                            <input type="radio"
+                                   name="priority"
+                                   id="priority-lungime"
+                                   value="bookLength">
+
                             <label for="priority-lungime">
                                 Lungimea cărții
                             </label>
                         </div>
 
                         <div class="choice">
-                            <input type="radio" name="priority"
-                                   id="priority-egal" value="egal">
+                            <input type="radio"
+                                   name="priority"
+                                   id="priority-egal"
+                                   value="egal">
+
                             <label for="priority-egal">
                                 Toate sunt la fel de importante
                             </label>
                         </div>
 
                     </div>
+
                 </fieldset>
 
-                <div id="mesaj-eroare"
-                     class="alert alert-danger mt-4 d-none"
-                     role="alert">
-                </div>
-
-                <button type="button"
-                        id="buton-reincarcare"
-                        class="btn btn-outline-secondary mt-2 d-none">
-                    Reîncarcă opțiunile
-                </button>
-
+                <!-- Mesaj pentru confirmarea preferintelor. -->
                 <div id="mesaj-succes"
                      class="alert alert-success mt-4 d-none"
                      role="status">
                 </div>
 
+                <!-- F4/F5 - Rezumatul preferintelor temporare. -->
                 <div id="rezumat" class="mt-4 d-none"></div>
 
-                <div class="d-flex justify-content-between gap-3 mt-4">
+                <!-- Butoanele de navigare intre pasi. -->
+                <div class="d-flex flex-wrap justify-content-between gap-3 mt-4">
 
                     <button type="button"
                             id="buton-inapoi"
                             class="btn btn-inapoi px-4"
                             hidden>
+
                         Înapoi
+
                     </button>
 
                     <button type="button"
                             id="buton-continua"
                             class="btn btn-libria px-4 ms-auto"
                             disabled>
+
                         Continuă
+
                     </button>
 
                     <button type="submit"
                             id="buton-finalizare"
                             class="btn btn-libria px-4 ms-auto"
                             hidden>
+
                         Confirmă preferințele
+
                     </button>
 
                 </div>
 
+                <!-- F13 - Revenim la profil fara salvarea modificarilor. -->
+                <div id="zona-anulare"
+                     class="text-center mt-4 pt-3 border-top"
+                     hidden>
+
+                    <a id="buton-anulare"
+                       href="/preferinte-personale.html"
+                       class="btn btn-inapoi">
+
+                        Anulează modificările
+
+                    </a>
+
+                </div>
+
             </form>
+
         </section>
+
     </main>
 
     <script>
@@ -487,115 +667,170 @@
 
                 'use strict';
 
-                // F4 - Selectam formularul, cei 6 pasi si elementele pentru mesaje si navigare.
-                const formular = document.getElementById('formular-preferinte');
-                const pasi = [...document.querySelectorAll('.step-panel')];
+                // F4/F8/F13 - Selectam elementele chestionarului.
+                const formular =
+                    document.getElementById('formular-preferinte');
 
-                const mesajEroare = document.getElementById('mesaj-eroare');
-                const mesajSucces = document.getElementById('mesaj-succes');
-                const rezumat = document.getElementById('rezumat');
+                const pasi =
+                    [...document.querySelectorAll('.step-panel')];
 
-                const butonInapoi = document.getElementById('buton-inapoi');
-                const butonContinua = document.getElementById('buton-continua');
-                const butonFinalizare = document.getElementById('buton-finalizare');
+                const mesajEroare =
+                    document.getElementById('mesaj-eroare');
 
-                // Retinem pasul curent si optiunile primite de la server.
+                const mesajSucces =
+                    document.getElementById('mesaj-succes');
+
+                const mesajIncarcare =
+                    document.getElementById('mesaj-incarcare');
+
+                const rezumat =
+                    document.getElementById('rezumat');
+
+                const zonaProgres =
+                    document.getElementById('zona-progres');
+
+                const zonaAnulare =
+                    document.getElementById('zona-anulare');
+
+                const butonInapoi =
+                    document.getElementById('buton-inapoi');
+
+                const butonContinua =
+                    document.getElementById('buton-continua');
+
+                const butonFinalizare =
+                    document.getElementById('buton-finalizare');
+
+                const butonReincarcare =
+                    document.getElementById('buton-reincarcare');
+
+
+                // F4 - Retinem pasul curent si optiunile disponibile.
                 let pasCurent = 0;
+
                 let genuriDisponibile = [];
+
                 let temeDisponibile = [];
+
                 let dateIncarcate = false;
 
-                // F4 - Cream automat optiunile de selectie pentru genuri si teme.
+                // F8/F13 - Retinem modul de functionare al chestionarului.
+                // temporar = vizitator sau administrator
+                // initial = cititor fara preferinte salvate
+                // editare = cititor care modifica preferintele existente
+                let modCurent = 'temporar';
+
+                let salvareInCurs = false;
+
+                // Functia de salvare va fi furnizata de preferences.js.
+                let functieConfirmare = null;
+
+
+                // F4 - Cream optiunile de selectie pentru genuri si teme.
                 function afiseazaOptiuni(idContainer, optiuni, numeCamp) {
-                    const container = document.getElementById(idContainer);
+
+                    const container =
+                        document.getElementById(idContainer);
+
                     container.replaceChildren();
 
                     optiuni.forEach(optiune => {
+
                         const grup = document.createElement('div');
+
                         grup.className = 'choice';
 
                         const input = document.createElement('input');
+
                         input.type = 'checkbox';
+
                         input.name = numeCamp;
+
                         input.id = `${numeCamp}-${optiune.id}`;
+
                         input.value = String(optiune.id);
 
                         const label = document.createElement('label');
+
                         label.htmlFor = input.id;
+
                         label.textContent = optiune.name;
 
-                        grup.appendChild(input);
-                        grup.appendChild(label);
+                        grup.append(input, label);
+
                         container.appendChild(grup);
                     });
                 }
 
-                // F4 - Incarcam genurile si temele din PostgreSQL prin API-ul Express.
+
+                // F4 - Incarcam genurile si temele prin API-ul Express.
                 async function incarcaDate() {
+
                     dateIncarcate = false;
+
                     butonContinua.disabled = true;
 
-                    try {
-                        // Promise.all permite incarcarea simultana a celor doua liste.
-                        const [raspunsGenuri, raspunsTeme] = await Promise.all([
-                            fetch('/api/genres'),
-                            fetch('/api/themes')
+                    const [raspunsGenuri, raspunsTeme] =
+                        await Promise.all([
+
+                            fetch('/api/genres', {
+                                cache: 'no-store'
+                            }),
+
+                            fetch('/api/themes', {
+                                cache: 'no-store'
+                            })
                         ]);
 
-                        if (!raspunsGenuri.ok || !raspunsTeme.ok) {
-                            throw new Error('Eroare la incarcarea datelor.');
-                        }
+                    if (!raspunsGenuri.ok || !raspunsTeme.ok) {
 
-                        // Convertim raspunsurile JSON in liste JavaScript.
-                        [genuriDisponibile, temeDisponibile] = await Promise.all([
+                        throw new Error(
+                            'Genurile și temele nu au putut fi încărcate.'
+                        );
+                    }
+
+                    [genuriDisponibile, temeDisponibile] =
+                        await Promise.all([
+
                             raspunsGenuri.json(),
+
                             raspunsTeme.json()
                         ]);
 
-                        // Verificam daca datele primite sunt liste valide si necomplet goale.
-                        if (!Array.isArray(genuriDisponibile) ||
-                            !Array.isArray(temeDisponibile) ||
-                            genuriDisponibile.length === 0 ||
-                            temeDisponibile.length === 0) {
-                            throw new Error('Listele de optiuni sunt invalide.');
-                        }
+                    // Verificam daca listele primite sunt valide.
+                    if (
+                        !Array.isArray(genuriDisponibile) ||
+                        !Array.isArray(temeDisponibile) ||
+                        genuriDisponibile.length === 0 ||
+                        temeDisponibile.length === 0
+                    ) {
 
-                        // Afisam genurile si temele sub forma de checkbox-uri.
-                        afiseazaOptiuni(
-                            'lista-genuri',
-                            genuriDisponibile,
-                            'genres'
+                        throw new Error(
+                            'Listele de opțiuni ale chestionarului sunt invalide.'
                         );
-
-                        afiseazaOptiuni(
-                            'lista-teme',
-                            temeDisponibile,
-                            'themes'
-                        );
-
-                        dateIncarcate = true;
-                        butonContinua.disabled = false;
-
-                    } catch (eroare) {
-                        // Informam utilizatorul daca datele nu pot fi incarcate.
-                        document.getElementById('lista-genuri').textContent =
-                            'Nu s-au putut incarca genurile.';
-
-                        document.getElementById('lista-teme').textContent =
-                            'Nu s-au putut incarca temele.';
-
-                        afiseazaEroare(
-                            'Nu putem incarca chestionarul. Verifica serverul.'
-                        );
-
-                        console.error(eroare);
-
-                        butonReincarcare.classList.remove('d-none');
                     }
+
+                    afiseazaOptiuni(
+                        'lista-genuri',
+                        genuriDisponibile,
+                        'genres'
+                    );
+
+                    afiseazaOptiuni(
+                        'lista-teme',
+                        temeDisponibile,
+                        'themes'
+                    );
+
+                    dateIncarcate = true;
+
+                    butonContinua.disabled = false;
                 }
 
-                // F4 - Citim valorile selectate de utilizator pentru o intrebare.
+
+                // F4 - Citim valorile selectate pentru o intrebare.
                 function valoriSelectate(nume) {
+
                     return [
                         ...formular.querySelectorAll(
                             `input[name="${nume}"]:checked`
@@ -603,342 +838,830 @@
                     ].map(input => input.value);
                 }
 
+
+                // F13 - Selectam checkbox-urile conform preferintelor salvate.
+                function preselecteazaOptiuni(nume, valori) {
+
+                    const valoriSalvate = new Set(
+                        (valori || []).map(String)
+                    );
+
+                    formular.querySelectorAll(
+                        `input[name="${nume}"]`
+                    ).forEach(input => {
+
+                        input.checked =
+                            valoriSalvate.has(input.value);
+                    });
+                }
+
+
+                // F13 - Selectam raspunsul salvat pentru o intrebare radio.
+                function preselecteazaRadio(nume, valoare) {
+
+                    const valoareSalvata =
+                        valoare == null ? '' : String(valoare);
+
+                    formular.querySelectorAll(
+                        `input[name="${nume}"]`
+                    ).forEach(input => {
+
+                        input.checked =
+                            input.value === valoareSalvata;
+                    });
+                }
+
+
+                // F13 - Precompletam toate cele sase preferinte existente.
+                function precompleteazaChestionar(preferinte) {
+
+                    preselecteazaOptiuni(
+                        'genres',
+                        preferinte.genres
+                    );
+
+                    preselecteazaOptiuni(
+                        'themes',
+                        preferinte.themes
+                    );
+
+                    preselecteazaRadio(
+                        'bookLength',
+                        preferinte.bookLength
+                    );
+
+                    preselecteazaRadio(
+                        'mood',
+                        preferinte.mood
+                    );
+
+                    preselecteazaRadio(
+                        'pace',
+                        preferinte.pace
+                    );
+
+                    preselecteazaRadio(
+                        'priority',
+                        preferinte.priority
+                    );
+                }
+
+
                 // Afisam un mesaj de eroare in pagina.
                 function afiseazaEroare(text) {
+
                     mesajEroare.textContent = text;
+
                     mesajEroare.classList.remove('d-none');
+
+                    mesajEroare.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest'
+                    });
                 }
+
 
                 // Ascundem mesajele si rezumatul anterior.
                 function ascundeMesaje() {
+
                     mesajEroare.classList.add('d-none');
+
                     mesajSucces.classList.add('d-none');
+
                     rezumat.classList.add('d-none');
                 }
 
+
+                // F8/F13 - Afisam starea de incarcare a chestionarului.
+                function afiseazaIncarcare() {
+
+                    dateIncarcate = false;
+
+                    formular.hidden = true;
+
+                    zonaProgres.hidden = true;
+
+                    mesajIncarcare.classList.remove('d-none');
+
+                    butonReincarcare.classList.add('d-none');
+
+                    ascundeMesaje();
+                }
+
+
+                // F8/F13 - Tratam erorile aparute inaintea afisarii formularului.
+                function afiseazaEroareInitializare(
+                    text,
+                    permiteReincarcare = true
+                ) {
+
+                    dateIncarcate = false;
+
+                    formular.hidden = true;
+
+                    zonaProgres.hidden = true;
+
+                    mesajIncarcare.classList.add('d-none');
+
+                    butonReincarcare.classList.toggle(
+                        'd-none',
+                        !permiteReincarcare
+                    );
+
+                    afiseazaEroare(text);
+                }
+
+
                 // F4 - Validam raspunsurile obligatorii pentru fiecare pas.
                 function valideazaPas(index) {
+
                     if (!dateIncarcate) {
-                        return 'Optiunile nu s-au incarcat inca.';
+
+                        return 'Opțiunile nu s-au încărcat încă.';
                     }
 
-                    // Pasul 1: trebuie selectat cel putin un gen.
-                    if (index === 0 && valoriSelectate('genres').length === 0) {
-                        return 'Selecteaza cel putin un gen literar.';
+                    if (
+                        index === 0 &&
+                        valoriSelectate('genres').length === 0
+                    ) {
+
+                        return 'Selectează cel puțin un gen literar.';
                     }
 
-                    // Pasul 2: trebuie selectata cel putin o tema.
-                    if (index === 1 && valoriSelectate('themes').length === 0) {
-                        return 'Selecteaza cel putin o tema.';
+                    if (
+                        index === 1 &&
+                        valoriSelectate('themes').length === 0
+                    ) {
+
+                        return 'Selectează cel puțin o temă.';
                     }
 
-                    // Pasul 3: lungimea cartii este obligatorie.
-                    if (index === 2 && valoriSelectate('bookLength').length === 0) {
-                        return 'Alege lungimea preferata a cartilor.';
+                    if (
+                        index === 2 &&
+                        valoriSelectate('bookLength').length === 0
+                    ) {
+
+                        return 'Alege lungimea preferată a cărților.';
                     }
 
-                    // Pasul 6: utilizatorul trebuie sa aleaga o prioritate.
-                    if (index === 5 && valoriSelectate('priority').length === 0) {
+                    if (
+                        index === 5 &&
+                        valoriSelectate('priority').length === 0
+                    ) {
+
                         return 'Alege criteriul cel mai important.';
                     }
 
-                    // Null inseamna ca pasul este valid.
                     return null;
                 }
 
-                // F4 - Afisam un singur pas si actualizam bara de progres.
+
+                // F4 - Afisam pasul curent si actualizam progresul.
                 function afiseazaPas(index) {
+
                     pasCurent = index;
 
-                    // Ascundem toate intrebarile, cu exceptia celei curente.
                     pasi.forEach((pas, i) => {
+
                         pas.hidden = i !== index;
                     });
 
-                    document.getElementById('indicator-pas').textContent =
+                    document.getElementById(
+                        'indicator-pas'
+                    ).textContent =
                         `Pasul ${index + 1} din ${pasi.length}`;
 
                     const procent = Math.round(
                         ((index + 1) / pasi.length) * 100
                     );
 
-                    document.getElementById('procent-progres').textContent =
-                        `${procent}%`;
+                    document.getElementById(
+                        'procent-progres'
+                    ).textContent = `${procent}%`;
 
-                    document.getElementById('umplere-progres').style.width =
-                        `${procent}%`;
+                    document.getElementById(
+                        'umplere-progres'
+                    ).style.width = `${procent}%`;
 
-                    document.getElementById('bara-progres')
-                        .setAttribute('aria-valuenow', String(procent));
+                    document.getElementById(
+                        'bara-progres'
+                    ).setAttribute(
+                        'aria-valuenow',
+                        String(procent)
+                    );
 
-                    // Afisam butoanele potrivite pentru pasul curent.
                     butonInapoi.hidden = index === 0;
-                    butonContinua.hidden = index === pasi.length - 1;
-                    butonFinalizare.hidden = index !== pasi.length - 1;
+
+                    butonContinua.hidden =
+                        index === pasi.length - 1;
+
+                    butonFinalizare.hidden =
+                        index !== pasi.length - 1;
 
                     ascundeMesaje();
                 }
 
-                // F4 - Trecem la pasul urmator numai daca raspunsul este valid.
+
+                // F4 - Trecem la urmatoarea intrebare dupa validare.
                 butonContinua.addEventListener('click', () => {
+
+                    if (salvareInCurs) {
+                        return;
+                    }
+
                     ascundeMesaje();
 
                     const eroare = valideazaPas(pasCurent);
 
                     if (eroare) {
+
                         afiseazaEroare(eroare);
+
                         return;
                     }
 
                     afiseazaPas(pasCurent + 1);
                 });
 
-                // F4 - Permitem revenirea la intrebarea anterioara.
+
+                // F4 - Revenim la intrebarea anterioara.
                 butonInapoi.addEventListener('click', () => {
-                    afiseazaPas(pasCurent - 1);
+
+                    if (!salvareInCurs && pasCurent > 0) {
+
+                        afiseazaPas(pasCurent - 1);
+                    }
                 });
 
-                // F4 - Verificam daca ID-urile selectate exista in optiunile disponibile.
+
+                // F4 - Verificam existenta ID-urilor selectate.
                 function verificaIduri(iduri, optiuni) {
+
                     const disponibile = new Set(
                         optiuni.map(optiune => Number(optiune.id))
                     );
 
-                    return iduri.length > 0 && iduri.every(id =>
-                        Number.isSafeInteger(id) && disponibile.has(id)
-                    );
+                    return iduri.length > 0 &&
+                        iduri.every(id =>
+                            Number.isSafeInteger(id) &&
+                            disponibile.has(id)
+                        );
                 }
 
-                // Transformam ID-urile selectate in denumiri pentru rezumat.
+
+                // Transformam ID-urile in denumiri pentru rezumat.
                 function numeSelectate(iduri, optiuni) {
+
                     const selectate = new Set(iduri);
 
                     return optiuni
-                        .filter(optiune => selectate.has(Number(optiune.id)))
+                        .filter(optiune =>
+                            selectate.has(Number(optiune.id))
+                        )
                         .map(optiune => optiune.name);
                 }
 
+
                 // Construim o linie din rezumatul preferintelor.
                 function adaugaRezumat(titlu, valoare) {
+
                     const linie = document.createElement('div');
+
                     linie.className = 'rezumat-linie';
 
                     const eticheta = document.createElement('strong');
+
                     eticheta.textContent = `${titlu}: `;
 
                     const continut = document.createElement('span');
+
                     continut.textContent = valoare;
 
-                    linie.appendChild(eticheta);
-                    linie.appendChild(continut);
+                    linie.append(eticheta, continut);
+
                     rezumat.appendChild(linie);
                 }
 
-                // F4 - La final validam toate raspunsurile obligatorii.
-                formular.addEventListener('submit', eveniment => {
-                    eveniment.preventDefault();
-                    ascundeMesaje();
 
-                    // Reverificam pasii obligatorii inainte de salvare.
-                    for (const index of [0, 1, 2, 5]) {
-                        const eroare = valideazaPas(index);
+                // F4/F5 - Afisam rezumatul pentru preferintele temporare.
+                function afiseazaRezumatTemporar(preferinte) {
 
-                        if (eroare) {
-                            afiseazaPas(index);
-                            afiseazaEroare(eroare);
-                            return;
-                        }
-                    }
+                    const eticheteLungime = {
 
-                    // Citim genurile si temele ca ID-uri numerice.
-                    const genuri = valoriSelectate('genres').map(Number);
-                    const teme = valoriSelectate('themes').map(Number);
+                        scurta: 'Până la 200 de pagini',
 
-                    const lungime = valoriSelectate('bookLength')[0];
-                    const atmosfera = valoriSelectate('mood')[0] || null;
-                    const ritm = valoriSelectate('pace')[0] || null;
-                    const prioritate = valoriSelectate('priority')[0];
+                        medie: '201–400 de pagini',
 
-                    // Listele de valori acceptate pentru intrebarile chestionarului.
-                    const lungimiValide = [
-                        'scurta', 'medie', 'lunga', 'oricare'
-                    ];
+                        lunga: 'Peste 400 de pagini',
 
-                    const atmosfereValide = [
-                        'relaxanta', 'misterioasa',
-                        'emotionanta', 'suspans', 'oricare'
-                    ];
-
-                    const ritmuriValide = [
-                        'lent', 'echilibrat', 'alert', 'oricare'
-                    ];
-
-                    const prioritatiValide = [
-                        'genres', 'themes', 'bookLength', 'egal'
-                    ];
-
-                    // F4 - Verificam si ca valorile selectate sunt permise.
-                    if (!verificaIduri(genuri, genuriDisponibile) ||
-                        !verificaIduri(teme, temeDisponibile) ||
-                        !lungimiValide.includes(lungime) ||
-                        (atmosfera && !atmosfereValide.includes(atmosfera)) ||
-                        (ritm && !ritmuriValide.includes(ritm)) ||
-                        !prioritatiValide.includes(prioritate)) {
-
-                        afiseazaEroare(
-                            'Unele raspunsuri nu sunt valide.'
-                        );
-
-                        return;
-                    }
-
-                    // F4/F5 - Pregatim preferintele pentru algoritmul de recomandare.
-                    // Scorul actual foloseste genurile, temele si lungimea.
-                    // Atmosfera, ritmul si prioritatea sunt doar colectate si pastrate.
-                    const preferinte = {
-                        genres: genuri,
-                        themes: teme,
-                        bookLength: lungime,
-                        mood: atmosfera,
-                        pace: ritm,
-                        priority: prioritate
+                        oricare: 'Fără preferință'
                     };
 
-                    // F4/F5 - Salvam temporar preferintele in browser.
-                    // Pagina recomandarilor le va citi din sessionStorage.
-                    sessionStorage.setItem(
-                        'libriaPreferinte',
-                        JSON.stringify(preferinte)
-                    );
+                    const eticheteAtmosfera = {
 
-                    // Facem preferintele disponibile si in pagina curenta.
-                    window.libriaPreferences = preferinte;
+                        relaxanta: 'Relaxantă',
+
+                        misterioasa: 'Misterioasă',
+
+                        emotionanta: 'Emoționantă',
+
+                        suspans: 'Plină de suspans',
+
+                        oricare: 'Nu contează'
+                    };
+
+                    const eticheteRitm = {
+
+                        lent: 'Lent',
+
+                        echilibrat: 'Echilibrat',
+
+                        alert: 'Alert',
+
+                        oricare: 'Nu contează'
+                    };
+
+                    const etichetePrioritate = {
+
+                        genres: 'Genul literar',
+
+                        themes: 'Temele abordate',
+
+                        bookLength: 'Lungimea cărții',
+
+                        egal: 'Toate la fel'
+                    };
 
                     mesajSucces.textContent =
-                        'Preferintele au fost validate! ' +
+                        'Preferințele au fost validate! ' +
                         'Chestionarul a fost completat cu succes.';
 
                     mesajSucces.classList.remove('d-none');
 
-                    // F4 - Afisam rezumatul raspunsurilor selectate.
                     rezumat.replaceChildren();
 
                     const titlu = document.createElement('h3');
+
                     titlu.className = 'h5 fw-bold mt-3';
-                    titlu.textContent = 'Rezumatul preferintelor tale';
+
+                    titlu.textContent =
+                        'Rezumatul preferințelor tale';
 
                     rezumat.appendChild(titlu);
 
                     adaugaRezumat(
+
                         'Genuri',
-                        numeSelectate(genuri, genuriDisponibile).join(', ')
+
+                        numeSelectate(
+                            preferinte.genres,
+                            genuriDisponibile
+                        ).join(', ')
                     );
 
                     adaugaRezumat(
+
                         'Teme',
-                        numeSelectate(teme, temeDisponibile).join(', ')
+
+                        numeSelectate(
+                            preferinte.themes,
+                            temeDisponibile
+                        ).join(', ')
                     );
 
-                    const eticheteLungime = {
-                        scurta: 'Pana la 200 de pagini',
-                        medie: '201-400 de pagini',
-                        lunga: 'Peste 400 de pagini',
-                        oricare: 'Fara preferinta'
-                    };
-
-                    const eticheteAtmosfera = {
-                        relaxanta: 'Relaxanta',
-                        misterioasa: 'Misterioasa',
-                        emotionanta: 'Emotionanta',
-                        suspans: 'Plina de suspans',
-                        oricare: 'Nu conteaza'
-                    };
-
-                    const eticheteRitm = {
-                        lent: 'Lent',
-                        echilibrat: 'Echilibrat',
-                        alert: 'Alert',
-                        oricare: 'Nu conteaza'
-                    };
-
-                    const etichetePrioritate = {
-                        genres: 'Genul literar',
-                        themes: 'Temele abordate',
-                        bookLength: 'Lungimea cartii',
-                        egal: 'Toate la fel'
-                    };
-
                     adaugaRezumat(
+
                         'Lungime',
-                        eticheteLungime[lungime]
+
+                        eticheteLungime[preferinte.bookLength]
                     );
 
                     adaugaRezumat(
-                        'Atmosfera',
-                        atmosfera
-                            ? eticheteAtmosfera[atmosfera]
-                            : 'Nespecificata'
+
+                        'Atmosferă',
+
+                        eticheteAtmosfera[preferinte.mood]
+                            || 'Nespecificată'
                     );
 
                     adaugaRezumat(
+
                         'Ritm',
-                        ritm
-                            ? eticheteRitm[ritm]
-                            : 'Nespecificat'
+
+                        eticheteRitm[preferinte.pace]
+                            || 'Nespecificat'
                     );
 
                     adaugaRezumat(
+
                         'Prioritate',
-                        etichetePrioritate[prioritate]
+
+                        etichetePrioritate[preferinte.priority]
                     );
 
-                    rezumat.classList.remove('d-none');
+                    // F5 - Butonul catre recomandarile temporare.
+                    const butonRecomandari =
+                        document.createElement('a');
 
-                    // F5 - Cream butonul catre pagina de recomandari personalizate.
-                    const butonRecomandari = document.createElement('a');
+                    butonRecomandari.href =
+                        '/recomandari.html';
 
-                    butonRecomandari.href = '/recomandari.html';
-                    butonRecomandari.className = 'btn btn-libria mt-4';
-                    butonRecomandari.textContent = 'Vezi recomandările mele';
+                    butonRecomandari.className =
+                        'btn btn-libria mt-4';
+
+                    butonRecomandari.textContent =
+                        'Vezi recomandările mele';
 
                     rezumat.appendChild(butonRecomandari);
+
+                    rezumat.classList.remove('d-none');
 
                     rezumat.scrollIntoView({
                         behavior: 'smooth',
                         block: 'nearest'
                     });
+                }
+
+
+                // F8/F13 - Blocam formularul in timpul salvarii.
+                // Evitam confirmarile repetate si modificarile simultane.
+                function seteazaStareSalvare(ocupat) {
+
+                    salvareInCurs = ocupat;
+
+                    pasi.forEach(pas => {
+
+                        pas.disabled = ocupat;
+                    });
+
+                    butonInapoi.disabled = ocupat;
+
+                    butonContinua.disabled =
+                        ocupat || !dateIncarcate;
+
+                    butonFinalizare.disabled = ocupat;
+
+                    zonaAnulare.hidden =
+                        modCurent !== 'editare' || ocupat;
+
+                    if (ocupat) {
+
+                        butonFinalizare.textContent =
+                            modCurent === 'editare'
+                                ? 'Se actualizează preferințele...'
+                                : 'Se salvează preferințele...';
+
+                    } else {
+
+                        butonFinalizare.textContent =
+                            modCurent === 'editare'
+                                ? 'Confirmă modificările'
+                                : 'Confirmă preferințele';
+                    }
+                }
+
+
+                // F4/F8/F13 - Validam si confirmam preferintele.
+                formular.addEventListener(
+                    'submit',
+                    async eveniment => {
+
+                        eveniment.preventDefault();
+
+                        if (salvareInCurs || !dateIncarcate) {
+
+                            return;
+                        }
+
+                        ascundeMesaje();
+
+                        // Reverificam toate intrebarile obligatorii.
+                        for (const index of [0, 1, 2, 5]) {
+
+                            const eroare = valideazaPas(index);
+
+                            if (eroare) {
+
+                                afiseazaPas(index);
+
+                                afiseazaEroare(eroare);
+
+                                return;
+                            }
+                        }
+
+                        // Citim toate cele sase preferinte.
+                        const genuri =
+                            valoriSelectate('genres').map(Number);
+
+                        const teme =
+                            valoriSelectate('themes').map(Number);
+
+                        const lungime =
+                            valoriSelectate('bookLength')[0];
+
+                        const atmosfera =
+                            valoriSelectate('mood')[0] || null;
+
+                        const ritm =
+                            valoriSelectate('pace')[0] || null;
+
+                        const prioritate =
+                            valoriSelectate('priority')[0];
+
+                        const lungimiValide = [
+                            'scurta', 'medie', 'lunga', 'oricare'
+                        ];
+
+                        const atmosfereValide = [
+                            'relaxanta',
+                            'misterioasa',
+                            'emotionanta',
+                            'suspans',
+                            'oricare'
+                        ];
+
+                        const ritmuriValide = [
+                            'lent',
+                            'echilibrat',
+                            'alert',
+                            'oricare'
+                        ];
+
+                        const prioritatiValide = [
+                            'genres',
+                            'themes',
+                            'bookLength',
+                            'egal'
+                        ];
+
+                        // Verificam valorile inainte de confirmare.
+                        if (
+                            !verificaIduri(genuri, genuriDisponibile) ||
+                            !verificaIduri(teme, temeDisponibile) ||
+                            !lungimiValide.includes(lungime) ||
+                            (
+                                atmosfera !== null &&
+                                !atmosfereValide.includes(atmosfera)
+                            ) ||
+                            (
+                                ritm !== null &&
+                                !ritmuriValide.includes(ritm)
+                            ) ||
+                            !prioritatiValide.includes(prioritate)
+                        ) {
+
+                            afiseazaEroare(
+                                'Unele răspunsuri nu sunt valide.'
+                            );
+
+                            return;
+                        }
+
+                        // F5 - Scorul utilizeaza genurile, temele si lungimea.
+                        // Celelalte trei preferinte sunt colectate si pastrate.
+                        const preferinte = {
+
+                            genres: genuri,
+
+                            themes: teme,
+
+                            bookLength: lungime,
+
+                            mood: atmosfera,
+
+                            pace: ritm,
+
+                            priority: prioritate
+                        };
+
+                        try {
+
+                            // F4/F5 - Vizitatorul si administratorul
+                            // folosesc preferinte temporare.
+                            if (modCurent === 'temporar') {
+
+                                sessionStorage.setItem(
+
+                                    'libriaPreferinte',
+
+                                    JSON.stringify(preferinte)
+                                );
+
+                                window.libriaPreferences = preferinte;
+
+                                afiseazaRezumatTemporar(preferinte);
+
+                                return;
+                            }
+
+                            // F8/F13 - Preferintele cititorului
+                            // sunt salvate prin serviciul din preferences.js.
+                            if (
+                                typeof functieConfirmare !== 'function'
+                            ) {
+
+                                throw new Error(
+                                    'Serviciul de salvare nu este disponibil.'
+                                );
+                            }
+
+                            seteazaStareSalvare(true);
+
+                            await functieConfirmare(preferinte);
+
+                        } catch (eroare) {
+
+                            console.error(eroare);
+
+                            afiseazaEroare(
+                                eroare.message ||
+                                'Preferințele nu au putut fi salvate.'
+                            );
+
+                        } finally {
+
+                            seteazaStareSalvare(false);
+                        }
+                    }
+                );
+
+
+                // Ascundem confirmarea anterioara daca raspunsurile se modifica.
+                formular.addEventListener('change', () => {
+
+                    if (!salvareInCurs) {
+
+                        window.libriaPreferences = null;
+
+                        ascundeMesaje();
+                    }
                 });
 
-                // Daca utilizatorul schimba raspunsurile, ascundem confirmarea anterioara.
-                formular.addEventListener('change', () => {
+
+                // F8/F13 - Configuram titlul si mesajele in functie de utilizator.
+                function configureazaModChestionar(mod) {
+
+                    modCurent = mod;
+
+                    const eticheta =
+                        document.getElementById('eticheta-chestionar');
+
+                    const titlu =
+                        document.getElementById('titlu-chestionar');
+
+                    const descriere =
+                        document.getElementById('descriere-chestionar');
+
+                    const informatiiCont =
+                        document.getElementById('informatii-cont');
+
+                    const informatiiEditare =
+                        document.getElementById('informatii-editare');
+
+                    informatiiEditare.hidden =
+                        mod !== 'editare';
+
+                    zonaAnulare.hidden =
+                        mod !== 'editare';
+
+                    if (mod === 'editare') {
+
+                        // F13 - Chestionarul pentru actualizarea preferintelor.
+                        document.title =
+                            'Modifică preferințele | Libria';
+
+                        eticheta.textContent =
+                            'CONTUL MEU LIBRIA';
+
+                        titlu.textContent =
+                            'Modifică preferințele';
+
+                        descriere.textContent =
+                            'Actualizează-ți profilul de lectură ' +
+                            'pentru a primi recomandări potrivite ' +
+                            'intereselor tale actuale.';
+
+                        informatiiCont.textContent =
+                            'Modificările vor fi salvate în contul tău personal.';
+
+                        butonFinalizare.textContent =
+                            'Confirmă modificările';
+
+                    } else {
+
+                        document.title =
+                            'Chestionar de preferințe | Libria';
+
+                        eticheta.textContent =
+                            'DESCOPERĂ-ȚI URMĂTOAREA LECTURĂ';
+
+                        titlu.textContent =
+                            'Chestionar de preferințe';
+
+                        descriere.textContent =
+                            'Răspunde la câteva întrebări pentru a ne ajuta ' +
+                            'să descoperim ce cărți ți se potrivesc.';
+
+                        informatiiCont.textContent =
+                            mod === 'initial'
+                                ? 'Preferințele vor fi salvate în contul tău personal.'
+                                : 'Nu ai nevoie de cont.';
+
+                        butonFinalizare.textContent =
+                            'Confirmă preferințele';
+                    }
+                }
+
+
+                // F8/F13 - Initializam chestionarul dupa verificarea contului.
+                async function initializeazaChestionar({
+
+                    mod = 'temporar',
+
+                    preferinte = null,
+
+                    laConfirmare = null
+
+                } = {}) {
+
+                    afiseazaIncarcare();
+
+                    if (
+                        !['temporar', 'initial', 'editare'].includes(mod)
+                    ) {
+
+                        throw new Error(
+                            'Modul chestionarului este invalid.'
+                        );
+                    }
+
+                    if (mod === 'editare' && !preferinte) {
+
+                        throw new Error(
+                            'Nu există preferințe salvate pentru modificare.'
+                        );
+                    }
+
+                    if (
+                        mod !== 'temporar' &&
+                        typeof laConfirmare !== 'function'
+                    ) {
+
+                        throw new Error(
+                            'Serviciul de salvare nu este disponibil.'
+                        );
+                    }
+
+                    functieConfirmare = laConfirmare;
+
+                    configureazaModChestionar(mod);
+
+                    // Resetam formularul inaintea incarcarii datelor.
+                    formular.reset();
+
                     window.libriaPreferences = null;
 
-                    mesajEroare.classList.add('d-none');
-                    mesajSucces.classList.add('d-none');
-                    rezumat.classList.add('d-none');
-                });
+                    // Incarcam mai intai optiunile dinamice.
+                    await incarcaDate();
 
-                // F4 - Permitem reincarcarea optiunilor daca apare o eroare de conexiune.
-                const butonReincarcare =
-                    document.getElementById('buton-reincarcare');
+                    // F13 - Precompletarea se realizeaza numai dupa
+                    // crearea checkbox-urilor pentru genuri si teme.
+                    if (mod === 'editare') {
 
-                butonReincarcare.addEventListener('click', () => {
-                    butonReincarcare.classList.add('d-none');
-                    mesajEroare.classList.add('d-none');
-                    incarcaDate();
-                });
+                        precompleteazaChestionar(preferinte);
+                    }
 
-                // Pornim chestionarul de la primul pas si incarcam optiunile.
-                afiseazaPas(0);
-                incarcaDate();
+                    afiseazaPas(0);
+
+                    seteazaStareSalvare(false);
+
+                    mesajIncarcare.classList.add('d-none');
+
+                    zonaProgres.hidden = false;
+
+                    formular.hidden = false;
+                }
+
+
+                // F8/F13 - Expunem functiile necesare fisierului preferences.js.
+                // Acesta verifica autentificarea si stabileste modul chestionarului.
+                window.libriaChestionar = {
+
+                    initializeaza: initializeazaChestionar,
+
+                    afiseazaIncarcare,
+
+                    afiseazaEroareInitializare
+                };
+
     </script>
 
-    <!-- F7 - Incarcam meniul de autentificare si deconectare. -->
+    <!-- F7 - Meniul dinamic al utilizatorului. -->
     <script src="/js/navigation.js"></script>
 
-    <!-- F8 - Gestionam salvarea preferintelor personale. -->
+    <!-- F8/F13 - Gestionarea salvarii si actualizarii preferintelor. -->
     <script src="/js/preferences.js"></script>
-
 
 </body>
 </html>

@@ -42,9 +42,10 @@ const {
     limitareInregistrare
 } = require('./middleware/authRateLimit');
 
-// F8 - Importam serviciul pentru preferintele personale.
+// F8/F13 - Importam serviciul pentru preferintele personale.
 const {
     salveazaPreferintePersonale,
+    actualizeazaPreferintePersonale,
     incarcaPreferintePersonale
 } = require('./services/preferenceService');
 
@@ -577,6 +578,56 @@ app.post(
 
             res.status(500).json({
                 error: 'Nu s-au putut salva preferintele.'
+            });
+        }
+    }
+);
+
+// F13 - Actualizam preferintele personale ale cititorului.
+app.put(
+    '/api/preferences',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+
+            // Folosim numai identificatorul contului autentificat.
+            const userId = req.user.id;
+
+            // Preluam noile preferinte din chestionar.
+            const preferinte = req.body;
+
+            // Validam si actualizam preferintele existente.
+            const rezultat = await actualizeazaPreferintePersonale(
+                userId,
+                preferinte
+            );
+
+            // Returnam eventualele erori de validare sau actualizare.
+            if (rezultat.error) {
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            // Confirmam actualizarea preferintelor.
+            // Frontend-ul va deschide pagina de recomandari,
+            // unde se va genera si salva noul clasament.
+            res.json({
+                message: 'Preferintele au fost actualizate cu succes.',
+                preferinte: rezultat.preferinte
+            });
+
+        } catch (eroare) {
+            console.error(
+                'Eroare la actualizarea preferintelor:',
+                eroare.message
+            );
+
+            res.status(500).json({
+                error: 'Nu s-au putut actualiza preferintele.'
             });
         }
     }

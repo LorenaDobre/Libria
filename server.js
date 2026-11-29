@@ -63,6 +63,13 @@ const {
     incarcaEvaluariPentruRecomandari
 } = require('./services/ratingService');
 
+// F12 - Importam serviciul pentru istoricul recomandarilor.
+const {
+    salveazaIstoricRecomandari,
+    incarcaIstoricRecomandari,
+    incarcaDetaliiIstoric
+} = require('./services/historyService');
+
 // Initializam serverul Express si stabilim portul.
 const app = express();
 
@@ -240,7 +247,7 @@ app.get('/api/themes', async (req, res) => {
     }
 });
 
-// F5/F11 - Endpoint POST care genereaza recomandari personalizate.
+// F5/F11/F12 - Generam si salvam recomandarile personalizate.
 app.post('/api/recommendations', async (req, res) => {
 
     // F11 - Raspunsul poate contine recomandari adaptate unui cont.
@@ -285,8 +292,8 @@ app.post('/api/recommendations', async (req, res) => {
 
         // F5 - Verificam daca genurile si temele selectate exista in baza de date.
         const [genuri, teme] = await Promise.all([
-            db.query('SELECT id FROM genres'),
-            db.query('SELECT id FROM themes')
+            db.query('SELECT id, name FROM genres'),
+            db.query('SELECT id, name FROM themes')
         ]);
 
         // Set permite verificarea rapida a existentei unui ID.
@@ -308,6 +315,9 @@ app.post('/api/recommendations', async (req, res) => {
         // Vizitatorii si administratorul folosesc algoritmul initial F5.
         let evaluari = [];
 
+        // F12 - Retinem contul verificat pentru salvarea istoricului.
+        let utilizator = null;
+
         // Preluam identitatea numai din sesiunea autentificata.
         const userId = req.session.userId;
 
@@ -319,7 +329,7 @@ app.post('/api/recommendations', async (req, res) => {
                 [userId]
             );
 
-            const utilizator = rezultatUtilizator.rows[0];
+            utilizator = rezultatUtilizator.rows[0] || null;
 
             // Numai cititorii beneficiaza de adaptarea prin evaluari.
             if (utilizator && utilizator.role === 'reader') {
@@ -337,6 +347,23 @@ app.post('/api/recommendations', async (req, res) => {
             preferinte,
             evaluari
         );
+
+        // F12 - Salvam automat clasamentul numai pentru cititorii autentificati.
+        // Vizitatorii si administratorul primesc recomandari fara istoric.
+        if (utilizator && utilizator.role === 'reader') {
+
+            const istoric = await salveazaIstoricRecomandari(
+                utilizator.id,
+                preferinte,
+                recomandari,
+                genuri.rows,
+                teme.rows,
+                evaluari
+            );
+
+            // Confirmam salvarea fara a modifica structura listei JSON.
+            res.set('X-Recommendation-History-Id', String(istoric.id));
+        }
 
         // F5/F6/F11 - Trimitem recomandarile si punctajele catre recomandari.html.
         // Pastram scoreDetails pentru F6 si campurile de adaptare pentru F11.
@@ -763,6 +790,64 @@ app.put(
 
             res.status(500).json({
                 error: 'Evaluarea nu a putut fi salvata.'
+            });
+        }
+    }
+);
+
+// F12 - Incarcam istoricul cititorului autentificat.
+app.get(
+    '/api/history',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const istoric = await incarcaIstoricRecomandari(req.user.id);
+
+            res.json({ istoric });
+
+        } catch (eroare) {
+            console.error('Eroare la incarcarea istoricului:', eroare.message);
+
+            res.status(500).json({
+                error: 'Istoricul recomandarilor nu a putut fi incarcat.'
+            });
+        }
+    }
+);
+
+// F12 - Cititorul consulta un set anterior, fara recalcularea scorurilor.
+app.get(
+    '/api/history/:id',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const historyId = Number(req.params.id);
+
+            // Identificatorul contului provine exclusiv din sesiune.
+            const rezultat = await incarcaDetaliiIstoric(
+                req.user.id,
+                historyId
+            );
+
+            if (rezultat.error) {
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            res.json({ istoric: rezultat.istoric });
+
+        } catch (eroare) {
+            console.error('Eroare la consultarea istoricului:', eroare.message);
+
+            res.status(500).json({
+                error: 'Setul de recomandari nu a putut fi incarcat.'
             });
         }
     }

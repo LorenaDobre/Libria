@@ -788,6 +788,52 @@
 
                         informatiiRezultate.classList.remove('d-none');
 
+
+                        // F12 - Confirmam salvarea numai daca serverul
+                        // a returnat identificatorul setului salvat.
+                        const historyId = Number(
+                            raspuns.headers.get('X-Recommendation-History-Id')
+                        );
+
+                        if (Number.isSafeInteger(historyId) && historyId > 0) {
+
+                            const confirmare = creeazaElement(
+                                'div',
+                                'alert alert-success mb-4'
+                            );
+
+                            confirmare.setAttribute('role', 'status');
+
+                            confirmare.appendChild(
+                                creeazaElement(
+                                    'p',
+                                    'fw-bold mb-2',
+                                    'Recomandările au fost salvate în istoricul tău.'
+                                )
+                            );
+
+                            confirmare.appendChild(
+                                creeazaElement(
+                                    'p',
+                                    'mb-3',
+                                    'Poți reveni oricând la acest clasament, chiar dacă îți modifici preferințele.'
+                                )
+                            );
+
+                            const linkIstoric = creeazaElement(
+                                'a',
+                                'btn btn-libria',
+                                'Vezi setul salvat în istoric'
+                            );
+
+                            linkIstoric.href =
+                                `/istoric-recomandari.html?id=${historyId}`;
+
+                            confirmare.appendChild(linkIstoric);
+
+                            informatiiRezultate.before(confirmare);
+                        }
+
                         // F5/F11 - Afisam numarul cartilor recomandate.
                         numarRezultate.textContent =
                             `${date.length} cărți recomandate, ` +

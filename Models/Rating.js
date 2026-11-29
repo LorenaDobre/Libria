@@ -2,10 +2,10 @@
 // Importam conexiunea la baza de date PostgreSQL.
 const db = require('../config/database');
 
-// F10 - Modelul pentru gestionarea evaluarilor cartilor.
+// F10/F11 - Modelul pentru gestionarea evaluarilor cartilor.
 class Rating {
 
-    // Obtinem evaluarea acordata unei carti de catre un utilizator.
+    // F10 - Obtinem evaluarea acordata unei carti de catre un utilizator.
     static async findByUserAndBook(userId, bookId) {
 
         const rezultat = await db.query(
@@ -24,6 +24,41 @@ class Rating {
 
         // Returnam evaluarea existenta sau null.
         return rezultat.rows[0] || null;
+    }
+
+    // F11 - Obtinem toate evaluarile acordate de un utilizator,
+    // impreuna cu genurile literare ale cartilor evaluate.
+    static async findByUserId(userId) {
+
+        const rezultat = await db.query(
+            `
+            SELECT
+                r.book_id,
+                r.rating,
+
+                COALESCE(
+                    (
+                        SELECT json_agg(
+                            bg.genre_id ORDER BY bg.genre_id
+                        )
+                        FROM book_genres bg
+                        WHERE bg.book_id = r.book_id
+                    ),
+                    '[]'::json
+                ) AS genre_ids
+
+            FROM ratings r
+
+            WHERE r.user_id = $1
+
+            ORDER BY r.updated_at DESC, r.book_id ASC
+            `,
+            [userId]
+        );
+
+        // Returnam evaluarile utilizatorului autentificat.
+        // Daca nu exista evaluari, returnam o lista goala.
+        return rezultat.rows;
     }
 
     // F10 - Salvam sau actualizam evaluarea unei carti.

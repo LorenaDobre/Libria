@@ -150,13 +150,23 @@
 <body>
 
     <nav class="navbar navbar-dark py-3">
-        <div class="container">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+
             <a class="navbar-brand" href="/index.html">Libria</a>
 
-            <a class="btn btn-outline-light btn-sm"
-               href="/index.html">
-                Înapoi la catalog
-            </a>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                <a class="btn btn-outline-light btn-sm"
+                   href="/index.html">
+                    Înapoi la catalog
+                </a>
+
+                <!-- F7 - Meniul dinamic al utilizatorului. -->
+                <div id="meniu-cont"
+                     class="d-flex flex-wrap align-items-center gap-2 bg-white rounded-3 p-2">
+                </div>
+
+            </div>
         </div>
     </nav>
 
@@ -473,8 +483,11 @@
     </main>
 
     <script>
+        // @ts-nocheck
+
         'use strict';
 
+        // F4 - Selectam formularul, cei 6 pasi si elementele pentru mesaje si navigare.
         const formular = document.getElementById('formular-preferinte');
         const pasi = [...document.querySelectorAll('.step-panel')];
 
@@ -486,12 +499,13 @@
         const butonContinua = document.getElementById('buton-continua');
         const butonFinalizare = document.getElementById('buton-finalizare');
 
+        // Retinem pasul curent si optiunile primite de la server.
         let pasCurent = 0;
         let genuriDisponibile = [];
         let temeDisponibile = [];
         let dateIncarcate = false;
 
-        // Afisarea optiunilor din baza de date
+        // F4 - Cream automat optiunile de selectie pentru genuri si teme.
         function afiseazaOptiuni(idContainer, optiuni, numeCamp) {
             const container = document.getElementById(idContainer);
             container.replaceChildren();
@@ -516,13 +530,13 @@
             });
         }
 
-        // Incarcarea genurilor si temelor din PostgreSQL
+        // F4 - Incarcam genurile si temele din PostgreSQL prin API-ul Express.
         async function incarcaDate() {
-
             dateIncarcate = false;
             butonContinua.disabled = true;
 
             try {
+                // Promise.all permite incarcarea simultana a celor doua liste.
                 const [raspunsGenuri, raspunsTeme] = await Promise.all([
                     fetch('/api/genres'),
                     fetch('/api/themes')
@@ -532,11 +546,13 @@
                     throw new Error('Eroare la incarcarea datelor.');
                 }
 
+                // Convertim raspunsurile JSON in liste JavaScript.
                 [genuriDisponibile, temeDisponibile] = await Promise.all([
                     raspunsGenuri.json(),
                     raspunsTeme.json()
                 ]);
 
+                // Verificam daca datele primite sunt liste valide si necomplet goale.
                 if (!Array.isArray(genuriDisponibile) ||
                     !Array.isArray(temeDisponibile) ||
                     genuriDisponibile.length === 0 ||
@@ -544,6 +560,7 @@
                     throw new Error('Listele de optiuni sunt invalide.');
                 }
 
+                // Afisam genurile si temele sub forma de checkbox-uri.
                 afiseazaOptiuni(
                     'lista-genuri',
                     genuriDisponibile,
@@ -560,6 +577,7 @@
                 butonContinua.disabled = false;
 
             } catch (eroare) {
+                // Informam utilizatorul daca datele nu pot fi incarcate.
                 document.getElementById('lista-genuri').textContent =
                     'Nu s-au putut incarca genurile.';
 
@@ -576,6 +594,7 @@
             }
         }
 
+        // F4 - Citim valorile selectate de utilizator pentru o intrebare.
         function valoriSelectate(nume) {
             return [
                 ...formular.querySelectorAll(
@@ -584,46 +603,54 @@
             ].map(input => input.value);
         }
 
+        // Afisam un mesaj de eroare in pagina.
         function afiseazaEroare(text) {
             mesajEroare.textContent = text;
             mesajEroare.classList.remove('d-none');
         }
 
+        // Ascundem mesajele si rezumatul anterior.
         function ascundeMesaje() {
             mesajEroare.classList.add('d-none');
             mesajSucces.classList.add('d-none');
             rezumat.classList.add('d-none');
         }
 
-        // Validarea fiecarui pas
+        // F4 - Validam raspunsurile obligatorii pentru fiecare pas.
         function valideazaPas(index) {
             if (!dateIncarcate) {
                 return 'Optiunile nu s-au incarcat inca.';
             }
 
+            // Pasul 1: trebuie selectat cel putin un gen.
             if (index === 0 && valoriSelectate('genres').length === 0) {
                 return 'Selecteaza cel putin un gen literar.';
             }
 
+            // Pasul 2: trebuie selectata cel putin o tema.
             if (index === 1 && valoriSelectate('themes').length === 0) {
                 return 'Selecteaza cel putin o tema.';
             }
 
+            // Pasul 3: lungimea cartii este obligatorie.
             if (index === 2 && valoriSelectate('bookLength').length === 0) {
                 return 'Alege lungimea preferata a cartilor.';
             }
 
+            // Pasul 6: utilizatorul trebuie sa aleaga o prioritate.
             if (index === 5 && valoriSelectate('priority').length === 0) {
                 return 'Alege criteriul cel mai important.';
             }
 
+            // Null inseamna ca pasul este valid.
             return null;
         }
 
-        // Navigarea intre intrebarile chestionarului
+        // F4 - Afisam un singur pas si actualizam bara de progres.
         function afiseazaPas(index) {
             pasCurent = index;
 
+            // Ascundem toate intrebarile, cu exceptia celei curente.
             pasi.forEach((pas, i) => {
                 pas.hidden = i !== index;
             });
@@ -644,6 +671,7 @@
             document.getElementById('bara-progres')
                 .setAttribute('aria-valuenow', String(procent));
 
+            // Afisam butoanele potrivite pentru pasul curent.
             butonInapoi.hidden = index === 0;
             butonContinua.hidden = index === pasi.length - 1;
             butonFinalizare.hidden = index !== pasi.length - 1;
@@ -651,6 +679,7 @@
             ascundeMesaje();
         }
 
+        // F4 - Trecem la pasul urmator numai daca raspunsul este valid.
         butonContinua.addEventListener('click', () => {
             ascundeMesaje();
 
@@ -664,10 +693,12 @@
             afiseazaPas(pasCurent + 1);
         });
 
+        // F4 - Permitem revenirea la intrebarea anterioara.
         butonInapoi.addEventListener('click', () => {
             afiseazaPas(pasCurent - 1);
         });
 
+        // F4 - Verificam daca ID-urile selectate exista in optiunile disponibile.
         function verificaIduri(iduri, optiuni) {
             const disponibile = new Set(
                 optiuni.map(optiune => Number(optiune.id))
@@ -678,6 +709,7 @@
             );
         }
 
+        // Transformam ID-urile selectate in denumiri pentru rezumat.
         function numeSelectate(iduri, optiuni) {
             const selectate = new Set(iduri);
 
@@ -686,6 +718,7 @@
                 .map(optiune => optiune.name);
         }
 
+        // Construim o linie din rezumatul preferintelor.
         function adaugaRezumat(titlu, valoare) {
             const linie = document.createElement('div');
             linie.className = 'rezumat-linie';
@@ -701,11 +734,12 @@
             rezumat.appendChild(linie);
         }
 
-        // Validarea finala si pregatirea datelor pentru F5
+        // F4 - La final validam toate raspunsurile obligatorii.
         formular.addEventListener('submit', eveniment => {
             eveniment.preventDefault();
             ascundeMesaje();
 
+            // Reverificam pasii obligatorii inainte de salvare.
             for (const index of [0, 1, 2, 5]) {
                 const eroare = valideazaPas(index);
 
@@ -716,6 +750,7 @@
                 }
             }
 
+            // Citim genurile si temele ca ID-uri numerice.
             const genuri = valoriSelectate('genres').map(Number);
             const teme = valoriSelectate('themes').map(Number);
 
@@ -724,6 +759,7 @@
             const ritm = valoriSelectate('pace')[0] || null;
             const prioritate = valoriSelectate('priority')[0];
 
+            // Listele de valori acceptate pentru intrebarile chestionarului.
             const lungimiValide = [
                 'scurta', 'medie', 'lunga', 'oricare'
             ];
@@ -741,6 +777,7 @@
                 'genres', 'themes', 'bookLength', 'egal'
             ];
 
+            // F4 - Verificam si ca valorile selectate sunt permise.
             if (!verificaIduri(genuri, genuriDisponibile) ||
                 !verificaIduri(teme, temeDisponibile) ||
                 !lungimiValide.includes(lungime) ||
@@ -755,7 +792,9 @@
                 return;
             }
 
-            // Datele de intrare pentru algoritmul F5
+            // F4/F5 - Pregatim preferintele pentru algoritmul de recomandare.
+            // Scorul actual foloseste genurile, temele si lungimea.
+            // Atmosfera, ritmul si prioritatea sunt doar colectate si pastrate.
             const preferinte = {
                 genres: genuri,
                 themes: teme,
@@ -765,12 +804,14 @@
                 priority: prioritate
             };
 
+            // F4/F5 - Salvam temporar preferintele in browser.
+            // Pagina recomandarilor le va citi din sessionStorage.
             sessionStorage.setItem(
                 'libriaPreferinte',
                 JSON.stringify(preferinte)
             );
 
-            // Disponibile in pagina curenta pentru integrarea F5
+            // Facem preferintele disponibile si in pagina curenta.
             window.libriaPreferences = preferinte;
 
             mesajSucces.textContent =
@@ -779,6 +820,7 @@
 
             mesajSucces.classList.remove('d-none');
 
+            // F4 - Afisam rezumatul raspunsurilor selectate.
             rezumat.replaceChildren();
 
             const titlu = document.createElement('h3');
@@ -851,6 +893,8 @@
             );
 
             rezumat.classList.remove('d-none');
+
+            // F5 - Cream butonul catre pagina de recomandari personalizate.
             const butonRecomandari = document.createElement('a');
 
             butonRecomandari.href = '/recomandari.html';
@@ -865,9 +909,8 @@
             });
         });
 
+        // Daca utilizatorul schimba raspunsurile, ascundem confirmarea anterioara.
         formular.addEventListener('change', () => {
-            // Invalidam preferintele confirmate anterior.
-            // Utilizatorul trebuie sa confirme din nou raspunsurile modificate.
             window.libriaPreferences = null;
 
             mesajEroare.classList.add('d-none');
@@ -875,6 +918,7 @@
             rezumat.classList.add('d-none');
         });
 
+        // F4 - Permitem reincarcarea optiunilor daca apare o eroare de conexiune.
         const butonReincarcare =
             document.getElementById('buton-reincarcare');
 
@@ -884,9 +928,14 @@
             incarcaDate();
         });
 
+        // Pornim chestionarul de la primul pas si incarcam optiunile.
         afiseazaPas(0);
         incarcaDate();
     </script>
+
+    <!-- F7 - Incarcam meniul de autentificare si deconectare. -->
+    <script src="/js/navigation.js"></script>
+
 
 </body>
 </html>

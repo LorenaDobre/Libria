@@ -195,7 +195,9 @@
 
     <!-- Navigare -->
     <nav class="navbar navbar-libria py-3">
-        <div class="container d-flex align-items-center justify-content-between">
+
+        <div class="container d-flex flex-wrap
+                align-items-center justify-content-between gap-3">
 
             <a class="brand" href="/">Libria</a>
 
@@ -203,17 +205,29 @@
                 Povești alese pentru fiecare cititor
             </span>
 
-            <a href="/preferinte.html"
-               class="btn"
-               style="background-color: #69439b;
-          color: white;
-          border-radius: 10px;
-          padding: 10px 20px;
-          font-weight: 600;">
-                Descoperă cărți pentru tine
-            </a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+
+                <a href="/preferinte.html"
+                   class="btn"
+                   style="background-color: #69439b;
+                      color: white;
+                      border-radius: 10px;
+                      padding: 10px 20px;
+                      font-weight: 600;">
+
+                    Descoperă cărți pentru tine
+
+                </a>
+
+                <!-- F7 - Meniul dinamic al contului -->
+                <div id="meniu-cont"
+                     class="d-flex flex-wrap align-items-center gap-2">
+                </div>
+
+            </div>
 
         </div>
+
     </nav>
 
 
@@ -318,8 +332,13 @@
     <script src="/js/bookFilters.js"></script>
 
     <script>
+        // @ts-nocheck
+
+        // Lista completa a cartilor primite de la server.
+        // Este folosita si pentru cautare si filtrare.
         let toateCartile = [];
 
+        // Selectam elementele HTML pe care le vom actualiza prin JavaScript.
         const catalog = document.getElementById('catalog');
         const mesaj = document.getElementById('mesaj');
         const cautare = document.getElementById('cautare');
@@ -328,17 +347,20 @@
         const numarCarti = document.getElementById('numar-carti');
         const formularFiltre = document.getElementById('formular-filtre');
 
-        // F3 - Incarcarea genurilor literare din PostgreSQL
+        // F3 - Preluam genurile din PostgreSQL prin API si completam lista de filtrare.
         async function incarcaGenurile() {
             try {
+                // fetch() trimite o cerere HTTP catre serverul Express.
                 const raspuns = await fetch('/api/genres');
 
                 if (!raspuns.ok) {
                     throw new Error('Nu s-au putut incarca genurile.');
                 }
 
+                // Transformam raspunsul JSON intr-o lista de obiecte JavaScript.
                 const genuri = await raspuns.json();
 
+                // Cream cate o optiune in formular pentru fiecare gen.
                 genuri.forEach(gen => {
                     const optiune = document.createElement('option');
                     optiune.value = gen.name;
@@ -354,8 +376,9 @@
             }
         }
 
-        // F1 - Crearea unui card pentru fiecare carte
+        // F1 - Construim dinamic cardul HTML pentru o carte din catalog.
         function creeazaCard(carte) {
+            // Clasele Bootstrap stabilesc afisarea responsiva a cardurilor.
             const coloana = document.createElement('div');
             coloana.className = 'col-sm-6 col-lg-4 col-xl-3';
 
@@ -365,6 +388,7 @@
             const coperta = document.createElement('div');
             coperta.className = 'book-cover';
 
+            // Daca exista coperta, afisam imaginea; altfel folosim un placeholder.
             if (carte.cover_url) {
                 const imagine = document.createElement('img');
                 imagine.src = carte.cover_url;
@@ -375,6 +399,7 @@
                 alternativa.className = 'book-placeholder';
                 alternativa.textContent = carte.title;
 
+                // Daca imaginea nu se poate incarca, afisam titlul in locul ei.
                 imagine.onerror = () => {
                     coperta.replaceChildren(alternativa);
                 };
@@ -387,6 +412,7 @@
                 coperta.appendChild(alternativa);
             }
 
+            // Adaugam in card informatiile primite din baza de date.
             const corp = document.createElement('div');
             corp.className = 'card-body d-flex flex-column';
 
@@ -413,7 +439,7 @@
             pagini.textContent =
                 (carte.pages ?? 'Număr necunoscut') + ' pagini';
 
-            // F2 - Legatura catre pagina de detalii
+            // F2 - Transmitem ID-ul cartii prin URL catre pagina de detalii.
             const butonDetalii = document.createElement('a');
             butonDetalii.href =
                 '/book.html?id=' + encodeURIComponent(carte.id);
@@ -440,8 +466,9 @@
             return coloana;
         }
 
-        // Afisarea cartilor si a mesajelor informative
+        // F1/F3 - Afisam cartile primite si actualizam numarul rezultatelor.
         function afiseazaCartile(carti) {
+            // Stergem cardurile afisate anterior.
             catalog.replaceChildren();
 
             numarCarti.textContent =
@@ -449,6 +476,7 @@
                     ? ' carte'
                     : ' cărți');
 
+            // F3 - Afisam un mesaj daca nicio carte nu respecta filtrele.
             if (carti.length === 0) {
                 mesaj.className = 'alert alert-light border';
                 mesaj.textContent =
@@ -458,6 +486,7 @@
 
             mesaj.classList.add('d-none');
 
+            // Construim cardurile si le adaugam in catalog.
             const fragment = document.createDocumentFragment();
 
             carti.forEach(carte => {
@@ -467,28 +496,31 @@
             catalog.appendChild(fragment);
         }
 
-        // F3 - Aplicarea simultana a criteriilor de filtrare
-
+        // F3 - Aplicam simultan cautarea dupa titlu/autor,
+        // filtrul de gen si filtrul pentru numarul maxim de pagini.
         function aplicaFiltrele() {
+            // Logica filtrarii se afla separat in public/js/bookFilters.js.
             const rezultate = filtreazaCarti(toateCartile, {
                 termen: cautare.value,
                 gen: filtruGen.value,
                 maximPagini: filtruPagini.value
             });
 
+            // Afisam doar cartile care corespund criteriilor.
             afiseazaCartile(rezultate);
         }
 
-
-        // F1 - Incarcarea catalogului din PostgreSQL
+        // F1 - Incarcam catalogul din PostgreSQL prin serverul Express.
         async function incarcaCatalogul() {
             try {
+                // Endpointul /api/books returneaza lista cartilor in format JSON.
                 const raspuns = await fetch('/api/books');
 
                 if (!raspuns.ok) {
                     throw new Error('Eroare la încărcarea catalogului.');
                 }
 
+                // Salvam cartile pentru a putea aplica ulterior filtrele.
                 toateCartile = await raspuns.json();
 
                 // La deschiderea paginii afisam toate cartile.
@@ -496,6 +528,7 @@
                 afiseazaCartile(toateCartile);
 
             } catch (eroare) {
+                // Afisam un mesaj daca serverul nu poate incarca datele.
                 mesaj.className = 'alert alert-danger';
                 mesaj.textContent =
                     'Catalogul nu poate fi încărcat momentan.';
@@ -503,10 +536,11 @@
             }
         }
 
-        // F3 - Cautarea se executa numai la trimiterea formularului
+        // F3 - La apasarea butonului Cauta, aplicam filtrele fara reincarcarea paginii.
         formularFiltre.addEventListener('submit', (eveniment) => {
             eveniment.preventDefault();
 
+            // Verificam validitatea campurilor formularului.
             if (!formularFiltre.reportValidity()) {
                 return;
             }
@@ -514,11 +548,14 @@
             aplicaFiltrele();
         });
 
-        // Pornirea incarcarii datelor
+        // La deschiderea paginii incarcam cartile si genurile disponibile.
         incarcaCatalogul();
         incarcaGenurile();
 
     </script>
+
+    <!-- F7 - Gestionarea meniului de autentificare -->
+    <script src="/js/navigation.js"></script>
 
 </body>
 </html>

@@ -87,13 +87,23 @@
 <body>
 
     <nav class="navbar navbar-dark py-3">
-        <div class="container">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+
             <a class="navbar-brand" href="/">Libria</a>
 
-            <a class="btn btn-outline-light"
-               href="/index.html">
-                Înapoi la catalog
-            </a>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                <a class="btn btn-outline-light"
+                   href="/index.html">
+                    Înapoi la catalog
+                </a>
+
+                <!-- F7 - Meniul dinamic al utilizatorului. -->
+                <div id="meniu-cont"
+                     class="d-flex flex-wrap align-items-center gap-2 bg-white rounded-3 p-2">
+                </div>
+
+            </div>
         </div>
     </nav>
 
@@ -144,8 +154,9 @@
     <script src="/js/recommendationExplanations.js"></script>
 
     <script>
-    'use strict';
+        'use strict';
 
+        // F5/F6 - Selectam elementele HTML pentru rezultate si mesaje.
         const listaRecomandari =
             document.getElementById('lista-recomandari');
 
@@ -161,16 +172,19 @@
         const numarRezultate =
             document.getElementById('numar-rezultate');
 
+        // Pastram preferintele si denumirile genurilor si temelor.
         let preferinteCurente = null;
         let genuriDisponibile = [];
         let temeDisponibile = [];
 
+        // Afisam mesajele de eroare daca apare o problema.
         function afiseazaEroare(text) {
             mesajIncarcare.classList.add('d-none');
             mesajEroare.textContent = text;
             mesajEroare.classList.remove('d-none');
         }
 
+        // Functie ajutatoare pentru crearea elementelor HTML.
         function creeazaElement(tag, clasa, text) {
             const element = document.createElement(tag);
 
@@ -185,6 +199,7 @@
             return element;
         }
 
+        // F5/F6 - Construim cardul unei carti recomandate.
         function afiseazaCarte(carte) {
             const coloana = creeazaElement(
                 'div',
@@ -196,7 +211,7 @@
                 'carte-card'
             );
 
-            // Coperta, daca exista in datele cartii
+            // Afisam coperta daca exista in datele cartii.
             if (carte.cover_url) {
                 const imagine = creeazaElement(
                     'img',
@@ -215,6 +230,7 @@
                 'p-4'
             );
 
+            // F5 - Afisam scorul de compatibilitate calculat de server.
             const scor = creeazaElement(
                 'div',
                 'scor mb-3',
@@ -245,6 +261,7 @@
                 'Vezi detalii'
             );
 
+            // F6 - Generam explicatia folosind modulul recommendationExplanations.js.
             const explicatie = explicaRecomandare(
                 carte,
                 preferinteCurente,
@@ -252,6 +269,7 @@
                 temeDisponibile
             );
 
+            // F6 - Cream sectiunea extensibila cu motivele recomandarii.
             const sectiune = creeazaElement(
                 'details',
                 'mt-3 border rounded p-3'
@@ -265,6 +283,7 @@
 
             sectiune.appendChild(sumar);
 
+            // F6 - Afisam nivelul de compatibilitate.
             const nivel = creeazaElement(
                 'p',
                 'mt-3 fw-semibold',
@@ -273,6 +292,8 @@
 
             sectiune.appendChild(nivel);
 
+            // F6 - Pregatim explicatiile pentru cele trei criterii:
+            // genuri (50p), teme (30p) si lungime (20p).
             const criterii = [
                 {
                     titlu: 'Genuri literare',
@@ -294,6 +315,7 @@
                 }
             ];
 
+            // F6 - Afisam punctajele si barele de progres pentru fiecare criteriu.
             criterii.forEach(criteriu => {
                 const bloc = creeazaElement('div', 'mb-3');
 
@@ -317,6 +339,7 @@
 
                 bara.setAttribute('role', 'progressbar');
 
+                // Lungimea barei reprezinta procentul din punctajul maxim.
                 bara.style.width =
                     `${(criteriu.scor / criteriu.maxim) * 100}%`;
 
@@ -341,6 +364,7 @@
                 progres.appendChild(bara);
                 bloc.appendChild(progres);
 
+                // Afisam explicatia textuala a punctajului.
                 bloc.appendChild(
                     creeazaElement(
                         'p',
@@ -352,6 +376,7 @@
                 sectiune.appendChild(bloc);
             });
 
+            // F6 - Aratam genurile preferate care nu se regasesc in carte.
             if (explicatie.lipsaGenuri.length) {
                 sectiune.appendChild(
                     creeazaElement(
@@ -363,6 +388,7 @@
                 );
             }
 
+            // F6 - Aratam temele preferate care nu se regasesc in carte.
             if (explicatie.lipsaTeme.length) {
                 sectiune.appendChild(
                     creeazaElement(
@@ -374,9 +400,11 @@
                 );
             }
 
+            // F2 - Butonul permite accesarea detaliilor cartii prin ID.
             detalii.href =
                 `/book.html?id=${encodeURIComponent(carte.id)}`;
 
+            // Adaugam informatiile si explicatia in card.
             continut.appendChild(scor);
             continut.appendChild(titlu);
             continut.appendChild(autor);
@@ -390,10 +418,12 @@
             return coloana;
         }
 
+        // F5 - Incarcam recomandarile pe baza preferintelor din chestionar.
         async function incarcaRecomandari() {
             let preferinte;
 
             try {
+                // Citim preferintele salvate de F4 in sessionStorage.
                 const salvate =
                     sessionStorage.getItem('libriaPreferinte');
 
@@ -409,6 +439,7 @@
                 return;
             }
 
+            // Daca nu exista preferinte, cerem completarea chestionarului.
             if (!preferinte) {
                 afiseazaEroare(
                     'Nu ai completat încă chestionarul. ' +
@@ -420,6 +451,7 @@
             preferinteCurente = preferinte;
 
             try {
+                // F6 - Incarcam denumirile genurilor si temelor pentru explicatii.
                 const [raspunsGenuri, raspunsTeme] = await Promise.all([
                     fetch('/api/genres'),
                     fetch('/api/themes')
@@ -431,8 +463,11 @@
 
                 genuriDisponibile = await raspunsGenuri.json();
                 temeDisponibile = await raspunsTeme.json();
+
             } catch (eroare) {
+                // Recomandarile pot fi afisate si daca lipsesc unele denumiri.
                 console.warn(eroare.message);
+
                 const avertizare = creeazaElement(
                     'div',
                     'alert alert-warning mb-4',
@@ -445,6 +480,8 @@
             }
 
             try {
+                // F5 - Trimitem preferintele catre server printr-o cerere POST.
+                // Serverul calculeaza scorurile folosind recommendationService.js.
                 const raspuns = await fetch(
                     '/api/recommendations',
                     {
@@ -456,6 +493,7 @@
                     }
                 );
 
+                // Primim lista de carti recomandate in format JSON.
                 const date = await raspuns.json();
 
                 if (!raspuns.ok) {
@@ -465,6 +503,7 @@
                     );
                 }
 
+                // Verificam daca raspunsul serverului este o lista.
                 if (!Array.isArray(date)) {
                     throw new Error(
                         'Serverul a returnat un răspuns invalid.'
@@ -475,12 +514,14 @@
 
                 informatiiRezultate.classList.remove('d-none');
 
+                // F5 - Afisam numarul cartilor recomandate.
                 numarRezultate.textContent =
                     `${date.length} cărți recomandate, ` +
                     'ordonate după compatibilitate.';
 
                 listaRecomandari.replaceChildren();
 
+                // Afisam un mesaj daca nu exista recomandari.
                 if (date.length === 0) {
                     listaRecomandari.appendChild(
                         creeazaElement(
@@ -493,6 +534,7 @@
                     return;
                 }
 
+                // F5/F6 - Afisam fiecare carte cu scorul si explicatia aferenta.
                 date.forEach(carte => {
                     listaRecomandari.appendChild(
                         afiseazaCarte(carte)
@@ -500,12 +542,18 @@
                 });
 
             } catch (eroare) {
+                // Tratam erorile de comunicare cu serverul.
                 console.error(eroare);
                 afiseazaEroare(eroare.message);
             }
         }
 
-        incarcaRecomandari();</script>
+        // Pornim generarea recomandarilor la deschiderea paginii.
+        incarcaRecomandari();
+    </script>
+
+    <!-- F7 - Incarcam meniul de autentificare si deconectare. -->
+    <script src="/js/navigation.js"></script>
 
 </body>
 </html>

@@ -56,10 +56,11 @@ const {
     eliminaCarteDinBiblioteca
 } = require('./services/libraryService');
 
-// F10 - Importam serviciul pentru evaluarea cartilor.
+// F10/F11 - Importam serviciul pentru evaluarea cartilor.
 const {
     incarcaEvaluare,
-    salveazaEvaluare
+    salveazaEvaluare,
+    incarcaEvaluariPentruRecomandari
 } = require('./services/ratingService');
 
 // Initializam serverul Express si stabilim portul.
@@ -239,8 +240,11 @@ app.get('/api/themes', async (req, res) => {
     }
 });
 
-// F5 - Endpoint POST care genereaza recomandari personalizate.
+// F5/F11 - Endpoint POST care genereaza recomandari personalizate.
 app.post('/api/recommendations', async (req, res) => {
+
+    // F11 - Raspunsul poate contine recomandari adaptate unui cont.
+    res.set('Cache-Control', 'no-store');
 
     // Primim preferintele trimise de frontend in corpul cererii JSON.
     const preferinte = req.body;
@@ -300,15 +304,42 @@ app.post('/api/recommendations', async (req, res) => {
             });
         }
 
-        // F5 - Apelam algoritmul care calculeaza scorurile 50/30/20.
-        // Rezultatele sunt filtrate si sortate descrescator dupa compatibilitate.
+        // F11 - Initializam lista de evaluari.
+        // Vizitatorii si administratorul folosesc algoritmul initial F5.
+        let evaluari = [];
+
+        // Preluam identitatea numai din sesiunea autentificata.
+        const userId = req.session.userId;
+
+        if (userId) {
+
+            // Verificam rolul actual al contului in baza de date.
+            const rezultatUtilizator = await db.query(
+                'SELECT id, role FROM users WHERE id = $1',
+                [userId]
+            );
+
+            const utilizator = rezultatUtilizator.rows[0];
+
+            // Numai cititorii beneficiaza de adaptarea prin evaluari.
+            if (utilizator && utilizator.role === 'reader') {
+
+                evaluari = await incarcaEvaluariPentruRecomandari(
+                    utilizator.id
+                );
+            }
+        }
+
+        // F5/F11 - Calculam scorurile initiale si aplicam ajustarile.
+        // Lista goala de evaluari pastreaza comportamentul initial F5.
         const recomandari = genereazaRecomandari(
             carti,
-            preferinte
+            preferinte,
+            evaluari
         );
 
-        // F5/F6 - Trimitem recomandarile si punctajele catre recomandari.html.
-        // Frontend-ul foloseste scoreDetails pentru explicatiile F6.
+        // F5/F6/F11 - Trimitem recomandarile si punctajele catre recomandari.html.
+        // Pastram scoreDetails pentru F6 si campurile de adaptare pentru F11.
         res.json(recomandari);
 
     } catch (eroare) {

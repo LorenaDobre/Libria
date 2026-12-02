@@ -81,6 +81,19 @@
                 background: #eee5f8;
                 color: #4d2d78;
             }
+
+        /* F11 - Afisarea adaptarii scorului pe baza evaluarilor. */
+        .adaptare-evaluari {
+            background: #f7f2fa;
+            border: 1px solid #e4d8ed;
+            border-radius: 10px;
+            padding: 12px;
+            color: #49345f;
+        }
+
+            .adaptare-evaluari h4 {
+                color: #58406f;
+            }
     </style>
 </head>
 
@@ -110,6 +123,7 @@
     <main class="container py-5">
 
         <section class="hero mb-4">
+
             <h1 class="fw-bold">
                 Cărți recomandate pentru tine
             </h1>
@@ -140,12 +154,15 @@
 
         <div id="informatii-rezultate"
              class="mb-4 d-none">
+
             <h2 class="h4 fw-bold">
                 Rezultatele tale
             </h2>
+
             <p id="numar-rezultate"
                class="text-muted">
             </p>
+
         </div>
 
         <div id="lista-recomandari"
@@ -182,6 +199,7 @@
 
                 // Afisam mesajele de eroare daca apare o problema.
                 function afiseazaEroare(text) {
+
                     mesajIncarcare.classList.add('d-none');
                     mesajEroare.textContent = text;
                     mesajEroare.classList.remove('d-none');
@@ -189,6 +207,7 @@
 
                 // Functie ajutatoare pentru crearea elementelor HTML.
                 function creeazaElement(tag, clasa, text) {
+
                     const element = document.createElement(tag);
 
                     if (clasa) {
@@ -202,8 +221,130 @@
                     return element;
                 }
 
-                // F5/F6 - Construim cardul unei carti recomandate.
+                // F11 - Formatam ajustarile pozitive, negative si neutre.
+                function formateazaAjustare(valoare) {
+
+                    return `${valoare > 0 ? '+' : ''}${valoare} puncte`;
+                }
+
+                // F11 - Construim sectiunea de explicare a adaptarii.
+                function creeazaSectiuneAdaptare(adaptare) {
+
+                    const bloc = creeazaElement(
+                        'div',
+                        'adaptare-evaluari mt-3'
+                    );
+
+                    bloc.appendChild(
+                        creeazaElement(
+                            'h4',
+                            'h6 fw-bold mb-3',
+                            'Adaptare pe baza evaluărilor tale'
+                        )
+                    );
+
+                    // Pregatim informatiile despre scorul initial
+                    // si numarul cartilor asemanatoare evaluate.
+                    const randuri = [
+                        [
+                            'Scor inițial',
+                            `${adaptare.scorInitial}/100`
+                        ],
+                        [
+                            'Cărți asemănătoare evaluate',
+                            adaptare.numarCartiAsemanatoare
+                        ]
+                    ];
+
+                    // Afisam ajustarea calculata separat daca a fost limitata.
+                    if (
+                        adaptare.ajustareCalculata !==
+                        adaptare.ajustareAplicata
+                    ) {
+
+                        randuri.push([
+                            'Ajustare calculată',
+                            formateazaAjustare(adaptare.ajustareCalculata)
+                        ]);
+                    }
+
+                    // Afisam ajustarea aplicata efectiv scorului.
+                    randuri.push([
+                        'Ajustare aplicată',
+                        formateazaAjustare(adaptare.ajustareAplicata)
+                    ]);
+
+                    // Construim randurile cu etichete si valori.
+                    for (const [eticheta, valoare] of randuri) {
+
+                        const rand = creeazaElement(
+                            'div',
+                            'd-flex justify-content-between gap-2 small mb-2'
+                        );
+
+                        const textValoare = creeazaElement(
+                            'span',
+                            'fw-semibold text-end',
+                            valoare
+                        );
+
+                        // Evidentiem ajustarile pozitive si negative.
+                        if (eticheta === 'Ajustare aplicată') {
+
+                            if (adaptare.ajustareAplicata > 0) {
+
+                                textValoare.classList.add('text-success');
+
+                            } else if (adaptare.ajustareAplicata < 0) {
+
+                                textValoare.classList.add('text-danger');
+                            }
+                        }
+
+                        rand.append(
+                            creeazaElement('span', '', eticheta),
+                            textValoare
+                        );
+
+                        bloc.appendChild(rand);
+                    }
+
+                    // Afisam scorul final de compatibilitate.
+                    bloc.appendChild(
+                        creeazaElement(
+                            'p',
+                            'fw-bold border-top pt-2 mb-2',
+                            `Scor final: ${adaptare.scorFinal}/100`
+                        )
+                    );
+
+                    // Afisam explicatia influentei evaluarilor.
+                    bloc.appendChild(
+                        creeazaElement(
+                            'p',
+                            'small mb-0',
+                            adaptare.explicatie
+                        )
+                    );
+
+                    // Explicam limitarea scorului, daca este necesar.
+                    if (adaptare.explicatieLimitare) {
+
+                        bloc.appendChild(
+                            creeazaElement(
+                                'p',
+                                'small text-muted mt-2 mb-0',
+                                adaptare.explicatieLimitare
+                            )
+                        );
+                    }
+
+                    return bloc;
+                }
+
+                // F5/F6/F11 - Construim cardul unei carti recomandate.
                 function afiseazaCarte(carte) {
+
                     const coloana = creeazaElement(
                         'div',
                         'col-12 col-md-6 col-lg-4'
@@ -216,6 +357,7 @@
 
                     // Afisam coperta daca exista in datele cartii.
                     if (carte.cover_url) {
+
                         const imagine = creeazaElement(
                             'img',
                             'coperta'
@@ -233,7 +375,7 @@
                         'p-4'
                     );
 
-                    // F5 - Afisam scorul de compatibilitate calculat de server.
+                    // F5/F11 - Afisam scorul final calculat de server.
                     const scor = creeazaElement(
                         'div',
                         'scor mb-3',
@@ -264,7 +406,8 @@
                         'Vezi detalii'
                     );
 
-                    // F6 - Generam explicatia folosind modulul recommendationExplanations.js.
+                    // F6/F11 - Generam explicatia folosind
+                    // modulul recommendationExplanations.js.
                     const explicatie = explicaRecomandare(
                         carte,
                         preferinteCurente,
@@ -286,7 +429,7 @@
 
                     sectiune.appendChild(sumar);
 
-                    // F6 - Afisam nivelul de compatibilitate.
+                    // F6/F11 - Afisam nivelul de compatibilitate final.
                     const nivel = creeazaElement(
                         'p',
                         'mt-3 fw-semibold',
@@ -318,9 +461,14 @@
                         }
                     ];
 
-                    // F6 - Afisam punctajele si barele de progres pentru fiecare criteriu.
+                    // F6 - Afisam punctajele si barele de progres
+                    // pentru fiecare criteriu.
                     criterii.forEach(criteriu => {
-                        const bloc = creeazaElement('div', 'mb-3');
+
+                        const bloc = creeazaElement(
+                            'div',
+                            'mb-3'
+                        );
 
                         bloc.appendChild(
                             creeazaElement(
@@ -359,6 +507,7 @@
                         );
 
                         bara.setAttribute('aria-valuemin', '0');
+
                         bara.setAttribute(
                             'aria-valuemax',
                             String(criteriu.maxim)
@@ -381,6 +530,7 @@
 
                     // F6 - Aratam genurile preferate care nu se regasesc in carte.
                     if (explicatie.lipsaGenuri.length) {
+
                         sectiune.appendChild(
                             creeazaElement(
                                 'p',
@@ -393,6 +543,7 @@
 
                     // F6 - Aratam temele preferate care nu se regasesc in carte.
                     if (explicatie.lipsaTeme.length) {
+
                         sectiune.appendChild(
                             creeazaElement(
                                 'p',
@@ -403,12 +554,41 @@
                         );
                     }
 
+                    // F11 - Adaugam explicatia adaptarii numai daca exista.
+                    if (explicatie.adaptareEvaluari) {
+
+                        sectiune.appendChild(
+                            creeazaSectiuneAdaptare(
+                                explicatie.adaptareEvaluari
+                            )
+                        );
+                    }
+
                     // F2 - Butonul permite accesarea detaliilor cartii prin ID.
                     detalii.href =
                         `/book.html?id=${encodeURIComponent(carte.id)}`;
 
                     // Adaugam informatiile si explicatia in card.
                     continut.appendChild(scor);
+
+                    // F11 - Evidentiem modificarile efective ale scorului.
+                    const adaptare = explicatie.adaptareEvaluari;
+
+                    if (adaptare && adaptare.ajustareAplicata !== 0) {
+
+                        continut.appendChild(
+                            creeazaElement(
+                                'p',
+                                'small fw-semibold mb-3 ' +
+                                (adaptare.ajustareAplicata > 0
+                                    ? 'text-success'
+                                    : 'text-danger'),
+                                formateazaAjustare(adaptare.ajustareAplicata) +
+                                ' din evaluări'
+                            )
+                        );
+                    }
+
                     continut.appendChild(titlu);
                     continut.appendChild(autor);
                     continut.appendChild(pagini);
@@ -421,131 +601,139 @@
                     return coloana;
                 }
 
-                // F5 - Incarcam recomandarile pe baza preferintelor din chestionar.
+                // F5/F8/F11 - Incarcam recomandarile personalizate.
+                async function incarcaRecomandari() {
 
-async function incarcaRecomandari() {
+                    let preferinte;
 
-            let preferinte;
+                    // F8 - Verificam sursa preferintelor.
+                    const parametri = new URLSearchParams(
+                        window.location.search
+                    );
 
-            // F8 - Verificam sursa preferintelor.
-            const parametri = new URLSearchParams(
-                window.location.search
-            );
+                    const folosestePreferinteSalvate =
+                        parametri.get('salvate') === '1';
 
-            const folosestePreferinteSalvate =
-                parametri.get('salvate') === '1';
+                    try {
 
-            try {
+                        if (folosestePreferinteSalvate) {
 
-                if (folosestePreferinteSalvate) {
+                            // F8 - Incarcam preferintele personale din PostgreSQL.
+                            const raspuns = await fetch('/api/preferences', {
+                                cache: 'no-store'
+                            });
 
-                    // F8 - Incarcam preferintele personale din PostgreSQL.
-                    const raspuns = await fetch('/api/preferences', {
-                        cache: 'no-store'
-                    });
+                            // Verificam daca utilizatorul este autentificat.
+                            if (raspuns.status === 401) {
 
-                    // Verificam daca utilizatorul este autentificat.
-                    if (raspuns.status === 401) {
-                        throw new Error(
-                            'Autentifică-te pentru a utiliza ' +
-                            'preferințele salvate.'
-                        );
-                    }
+                                throw new Error(
+                                    'Autentifică-te pentru a utiliza ' +
+                                    'preferințele salvate.'
+                                );
+                            }
 
-                    // Verificam daca utilizatorul are rolul de cititor.
-                    if (raspuns.status === 403) {
-                        throw new Error(
-                            'Preferințele personale sunt disponibile ' +
-                            'doar cititorilor autentificați.'
-                        );
-                    }
+                            // Verificam daca utilizatorul are rolul de cititor.
+                            if (raspuns.status === 403) {
 
-                    const rezultat = await raspuns.json();
+                                throw new Error(
+                                    'Preferințele personale sunt disponibile ' +
+                                    'doar cititorilor autentificați.'
+                                );
+                            }
 
-                    if (!raspuns.ok) {
-                        throw new Error(
-                            rezultat.error ||
-                            'Preferințele salvate nu au putut fi încărcate.'
-                        );
-                    }
+                            const rezultat = await raspuns.json();
 
-                    // Preluam preferintele asociate contului autentificat.
-                    preferinte = rezultat.preferinte;
+                            if (!raspuns.ok) {
 
-                    if (!preferinte) {
+                                throw new Error(
+                                    rezultat.error ||
+                                    'Preferințele salvate nu au putut fi încărcate.'
+                                );
+                            }
+
+                            // Preluam preferintele asociate contului autentificat.
+                            preferinte = rezultat.preferinte;
+
+                            if (!preferinte) {
+
+                                afiseazaEroare(
+                                    'Nu ai încă preferințe salvate în cont. ' +
+                                    'Completează chestionarul de preferințe.'
+                                );
+
+                                return;
+                            }
+
+                            // Informam cititorul ca folosim preferintele salvate.
+                            const informare = creeazaElement(
+                                'div',
+                                'alert alert-success mb-4',
+                                'Recomandările sunt generate pe baza ' +
+                                'preferințelor salvate în contul tău.'
+                            );
+
+                            mesajIncarcare.before(informare);
+
+                        } else {
+
+                            // F4/F5 - Citim preferintele temporare din browser.
+                            const salvate =
+                                sessionStorage.getItem('libriaPreferinte');
+
+                            preferinte = salvate
+                                ? JSON.parse(salvate)
+                                : null;
+                        }
+
+                    } catch (eroare) {
+
+                        console.error(eroare);
+
                         afiseazaEroare(
-                            'Nu ai încă preferințe salvate în cont. ' +
-                            'Completează chestionarul de preferințe.'
+                            folosestePreferinteSalvate
+                                ? eroare.message
+                                : 'Preferințele nu au putut fi citite. ' +
+                                  'Completează din nou chestionarul.'
                         );
+
                         return;
                     }
 
-                    // Informam cititorul ca folosim preferintele salvate.
-                    const informare = creeazaElement(
-                        'div',
-                        'alert alert-success mb-4',
-                        'Recomandările sunt generate pe baza ' +
-                        'preferințelor salvate în contul tău.'
-                    );
+                    // Verificam daca exista preferinte pentru recomandari.
+                    if (!preferinte) {
 
-                    mesajIncarcare.before(informare);
+                        afiseazaEroare(
+                            'Nu ai completat încă chestionarul. ' +
+                            'Accesează pagina de preferințe.'
+                        );
 
-                } else {
+                        return;
+                    }
 
-                    // F4/F5 - Citim preferintele temporare din browser.
-                    const salvate =
-                        sessionStorage.getItem('libriaPreferinte');
-
-                    preferinte = salvate
-                        ? JSON.parse(salvate)
-                        : null;
-                }
-
-            } catch (eroare) {
-
-                console.error(eroare);
-
-                afiseazaEroare(
-                    folosestePreferinteSalvate
-                        ? eroare.message
-                        : 'Preferințele nu au putut fi citite. ' +
-                        'Completează din nou chestionarul.'
-                );
-
-                return;
-            }
-
-            // Verificam daca exista preferinte pentru recomandari.
-            if (!preferinte) {
-
-                afiseazaEroare(
-                    'Nu ai completat încă chestionarul. ' +
-                    'Accesează pagina de preferințe.'
-                );
-
-                return;
-            }
-
-            // F5/F6/F8 - Folosim aceleasi preferinte pentru
-            // calcularea recomandarilor si generarea explicatiilor.
-            preferinteCurente = preferinte;
-
+                    // F5/F6/F8 - Folosim aceleasi preferinte pentru
+                    // calcularea recomandarilor si generarea explicatiilor.
+                    preferinteCurente = preferinte;
 
                     try {
-                        // F6 - Incarcam denumirile genurilor si temelor pentru explicatii.
+
+                        // F6 - Incarcam denumirile genurilor si temelor.
                         const [raspunsGenuri, raspunsTeme] = await Promise.all([
                             fetch('/api/genres'),
                             fetch('/api/themes')
                         ]);
 
                         if (!raspunsGenuri.ok || !raspunsTeme.ok) {
-                            throw new Error('Nu s-au putut încărca denumirile criteriilor.');
+
+                            throw new Error(
+                                'Nu s-au putut încărca denumirile criteriilor.'
+                            );
                         }
 
                         genuriDisponibile = await raspunsGenuri.json();
                         temeDisponibile = await raspunsTeme.json();
 
                     } catch (eroare) {
+
                         // Recomandarile pot fi afisate si daca lipsesc unele denumiri.
                         console.warn(eroare.message);
 
@@ -561,12 +749,15 @@ async function incarcaRecomandari() {
                     }
 
                     try {
-                        // F5 - Trimitem preferintele catre server printr-o cerere POST.
-                        // Serverul calculeaza scorurile folosind recommendationService.js.
+
+                        // F5/F11 - Trimitem preferintele catre server.
+                        // Serverul calculeaza scorurile initiale si aplica
+                        // ajustarile bazate pe evaluarile cititorului.
                         const raspuns = await fetch(
                             '/api/recommendations',
                             {
                                 method: 'POST',
+                                cache: 'no-store',
                                 headers: {
                                     'Content-Type': 'application/json'
                                 },
@@ -578,6 +769,7 @@ async function incarcaRecomandari() {
                         const date = await raspuns.json();
 
                         if (!raspuns.ok) {
+
                             throw new Error(
                                 date.error ||
                                 'Nu s-au putut genera recomandările.'
@@ -586,6 +778,7 @@ async function incarcaRecomandari() {
 
                         // Verificam daca raspunsul serverului este o lista.
                         if (!Array.isArray(date)) {
+
                             throw new Error(
                                 'Serverul a returnat un răspuns invalid.'
                             );
@@ -595,15 +788,35 @@ async function incarcaRecomandari() {
 
                         informatiiRezultate.classList.remove('d-none');
 
-                        // F5 - Afisam numarul cartilor recomandate.
+                        // F5/F11 - Afisam numarul cartilor recomandate.
                         numarRezultate.textContent =
                             `${date.length} cărți recomandate, ` +
                             'ordonate după compatibilitate.';
+
+                        // F11 - Informam cititorul daca serverul
+                        // a luat in considerare evaluarile anterioare.
+                        if (
+                            date.some(carte =>
+                                explicaAdaptareEvaluari(carte) !== null
+                            )
+                        ) {
+
+                            const informare = creeazaElement(
+                                'div',
+                                'adaptare-evaluari mb-4',
+                                'Am luat în considerare și evaluările tale anterioare. ' +
+                                'Deschide explicația unei cărți pentru a vedea ' +
+                                'cum au influențat acestea compatibilitatea.'
+                            );
+
+                            listaRecomandari.before(informare);
+                        }
 
                         listaRecomandari.replaceChildren();
 
                         // Afisam un mesaj daca nu exista recomandari.
                         if (date.length === 0) {
+
                             listaRecomandari.appendChild(
                                 creeazaElement(
                                     'p',
@@ -612,27 +825,32 @@ async function incarcaRecomandari() {
                                     'Încearcă să modifici preferințele.'
                                 )
                             );
+
                             return;
                         }
 
-                        // F5/F6 - Afisam fiecare carte cu scorul si explicatia aferenta.
+                        // F5/F6/F11 - Afisam fiecare carte cu scorul final
+                        // si explicatia aferenta.
                         date.forEach(carte => {
+
                             listaRecomandari.appendChild(
                                 afiseazaCarte(carte)
                             );
                         });
 
                     } catch (eroare) {
+
                         // Tratam erorile de comunicare cu serverul.
                         console.error(eroare);
+
                         afiseazaEroare(eroare.message);
                     }
                 }
 
                 // Pornim generarea recomandarilor la deschiderea paginii.
                 incarcaRecomandari();
-    </script>
 
+    </script>
 
     <!-- F7 - Incarcam meniul de autentificare. -->
     <script src="/js/navigation.js"></script>
@@ -727,4 +945,3 @@ async function incarcaRecomandari() {
 
 </body>
 </html>
-

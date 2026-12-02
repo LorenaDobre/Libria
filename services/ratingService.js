@@ -1,4 +1,6 @@
 
+// F10/F11 - Serviciul pentru gestionarea evaluarilor.
+
 // Importam modelul pentru gestionarea evaluarilor.
 const Rating = require('../Models/Rating');
 
@@ -88,10 +90,24 @@ async function salveazaEvaluare(userId, bookId, rating) {
     };
 }
 
+// F11 - Incarcam evaluarile necesare adaptarii recomandarilor.
+async function incarcaEvaluariPentruRecomandari(userId) {
+
+    // Preluam evaluarile asociate utilizatorului autentificat,
+    // impreuna cu genurile literare ale cartilor evaluate.
+    const evaluari = await Rating.findByUserId(userId);
+
+    // Returnam lista de evaluari catre algoritmul de recomandare.
+    // Daca utilizatorul nu a evaluat nicio carte,
+    // lista returnata va fi goala.
+    return evaluari;
+}
+
 // Exportam functiile utilizate de server si de testele automate.
 module.exports = {
     valideazaIdCarte,
     valideazaEvaluare,
     incarcaEvaluare,
-    salveazaEvaluare
+    salveazaEvaluare,
+    incarcaEvaluariPentruRecomandari
 };

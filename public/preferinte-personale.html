@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Preferințele mele | Libria</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background: #f7f3fc;
+            color: #30253c;
+        }
+
+        .navbar {
+            background: #69439b;
+        }
+
+        .navbar-brand {
+            color: white;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+            .navbar-brand:hover {
+                color: white;
+            }
+
+        .preferinte-container {
+            max-width: 850px;
+        }
+
+        .preferinte-card {
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 8px 30px rgba(60, 30, 90, 0.08);
+        }
+
+        .text-mov {
+            color: #69439b;
+        }
+
+        .preferinta-linie {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 20px 0;
+            border-bottom: 1px solid #eee7f5;
+        }
+
+            .preferinta-linie:last-child {
+                border-bottom: none;
+            }
+
+        .preferinta-valoare {
+            color: #58406f;
+            font-weight: 500;
+        }
+
+        .btn-libria {
+            background: #69439b;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+        }
+
+            .btn-libria:hover {
+                background: #4d2d78;
+                color: white;
+            }
+
+        @media (max-width: 576px) {
+            .preferinte-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar navbar-dark py-3">
+
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+
+            <a class="navbar-brand" href="/">Libria</a>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                <a class="btn btn-outline-light btn-sm"
+                   href="/index.html">
+                    Înapoi la catalog
+                </a>
+
+                <!-- F7/F8 - Meniul dinamic al utilizatorului. -->
+                <div id="meniu-cont"
+                     class="d-flex flex-wrap align-items-center gap-2 bg-white rounded-3 p-2">
+                </div>
+
+            </div>
+        </div>
+    </nav>
+
+    <main class="container preferinte-container py-5">
+
+        <header class="text-center mb-4">
+
+            <p class="text-mov fw-semibold">
+                CONTUL MEU LIBRIA
+            </p>
+
+            <h1 class="fw-bold">
+                Preferințele mele
+            </h1>
+
+            <p class="text-muted">
+                Consultă preferințele de lectură salvate
+                în contul tău personal.
+            </p>
+
+        </header>
+
+        <!-- Mesaj afisat in timpul incarcarii datelor. -->
+        <div id="mesaj-incarcare"
+             class="alert alert-info"
+             role="status">
+
+            Se încarcă preferințele tale...
+
+        </div>
+
+        <!-- Mesaj pentru eventualele erori. -->
+        <div id="mesaj-eroare"
+             class="alert alert-danger d-none"
+             role="alert">
+        </div>
+
+        <!-- F8 - Situatia in care cititorul nu are preferinte. -->
+        <section id="fara-preferinte"
+                 class="preferinte-card text-center d-none">
+
+            <h2 class="h4 fw-bold text-mov">
+                Nu ai încă preferințe salvate
+            </h2>
+
+            <p class="text-muted mt-3">
+                Completează chestionarul pentru a descoperi
+                cărțile potrivite intereselor tale.
+            </p>
+
+            <a href="/preferinte.html"
+               class="btn btn-libria mt-3">
+
+                Completează chestionarul
+
+            </a>
+
+        </section>
+
+        <!-- F8 - Afisarea preferintelor salvate in cont. -->
+        <section id="preferinte-salvate"
+                 class="preferinte-card d-none">
+
+            <h2 class="h4 fw-bold text-mov mb-3">
+                Profilul tău de lectură
+            </h2>
+
+            <div id="lista-preferinte"></div>
+
+            <div class="text-center mt-4">
+
+                <a href="/recomandari.html?salvate=1"
+                   class="btn btn-libria">
+
+                    Vezi recomandările mele
+
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>'use strict';
+
+        // F8 - Selectam elementele paginii.
+        const mesajIncarcare =
+            document.getElementById('mesaj-incarcare');
+
+        const mesajEroare =
+            document.getElementById('mesaj-eroare');
+
+        const faraPreferinte =
+            document.getElementById('fara-preferinte');
+
+        const preferinteSalvate =
+            document.getElementById('preferinte-salvate');
+
+        const listaPreferinte =
+            document.getElementById('lista-preferinte');
+
+        // F8 - Construim o linie pentru fiecare preferinta.
+        function adaugaPreferinta(titlu, valoare) {
+
+            const linie = document.createElement('div');
+
+            linie.className = 'preferinta-linie';
+
+            const eticheta = document.createElement('strong');
+
+            eticheta.textContent = titlu;
+
+            const continut = document.createElement('span');
+
+            continut.className = 'preferinta-valoare';
+            continut.textContent = valoare;
+
+            linie.append(eticheta, continut);
+
+            listaPreferinte.appendChild(linie);
+        }
+
+        // Transformam ID-urile genurilor si temelor in denumiri.
+        function obtineDenumiri(iduri, optiuni) {
+
+            const selectate = new Set(iduri.map(Number));
+
+            const denumiri = optiuni
+                .filter(optiune =>
+                    selectate.has(Number(optiune.id))
+                )
+                .map(optiune => optiune.name);
+
+            return denumiri.length > 0
+                ? denumiri.join(', ')
+                : 'Nespecificat';
+        }
+
+        // Afisam o eroare in interfata.
+        function afiseazaEroare(text) {
+
+            mesajIncarcare.classList.add('d-none');
+
+            mesajEroare.textContent = text;
+
+            mesajEroare.classList.remove('d-none');
+        }
+
+        // F8 - Incarcam preferintele asociate contului autentificat.
+        async function incarcaPreferintePersonale() {
+
+            try {
+
+                // Serverul identifica utilizatorul prin sesiune.
+                const raspuns = await fetch('/api/preferences', {
+                    cache: 'no-store'
+                });
+
+                // Vizitatorii sunt directionati la autentificare.
+                if (raspuns.status === 401) {
+
+                    window.location.href = '/autentificare.html';
+
+                    return;
+                }
+
+                // Administratorul nu poate accesa preferintele personale.
+                if (raspuns.status === 403) {
+
+                    afiseazaEroare(
+                        'Această pagină este disponibilă doar cititorilor autentificați.'
+                    );
+
+                    return;
+                }
+
+                if (!raspuns.ok) {
+
+                    throw new Error(
+                        'Preferințele nu au putut fi încărcate.'
+                    );
+                }
+
+                const rezultat = await raspuns.json();
+
+                const preferinte = rezultat.preferinte;
+
+                // Daca nu exista preferinte, afisam accesul la chestionar.
+                if (!preferinte) {
+
+                    mesajIncarcare.classList.add('d-none');
+
+                    faraPreferinte.classList.remove('d-none');
+
+                    return;
+                }
+
+                // Incarcam genurile si temele din baza de date.
+                const [raspunsGenuri, raspunsTeme] =
+                    await Promise.all([
+
+                        fetch('/api/genres'),
+
+                        fetch('/api/themes')
+
+                    ]);
+
+                if (!raspunsGenuri.ok || !raspunsTeme.ok) {
+
+                    throw new Error(
+                        'Denumirile genurilor și temelor nu au putut fi încărcate.'
+                    );
+                }
+
+                const genuri = await raspunsGenuri.json();
+
+                const teme = await raspunsTeme.json();
+
+                // Stabilim denumirile afisate pentru valorile salvate.
+                const eticheteLungime = {
+
+                    scurta: 'Până la 200 de pagini',
+                    medie: '201–400 de pagini',
+                    lunga: 'Peste 400 de pagini',
+                    oricare: 'Fără preferință'
+                };
+
+                const eticheteAtmosfera = {
+
+                    relaxanta: 'Relaxantă',
+                    misterioasa: 'Misterioasă',
+                    emotionanta: 'Emoționantă',
+                    suspans: 'Plină de suspans',
+                    oricare: 'Nu contează'
+                };
+
+                const eticheteRitm = {
+
+                    lent: 'Lent',
+                    echilibrat: 'Echilibrat',
+                    alert: 'Alert',
+                    oricare: 'Nu contează'
+                };
+
+                const etichetePrioritate = {
+
+                    genres: 'Genul literar',
+                    themes: 'Temele abordate',
+                    bookLength: 'Lungimea cărții',
+                    egal: 'Toate la fel de importante'
+                };
+
+                listaPreferinte.replaceChildren();
+
+                // F8 - Afisam toate cele sase preferinte salvate.
+                adaugaPreferinta(
+
+                    'Genuri literare',
+
+                    obtineDenumiri(preferinte.genres, genuri)
+                );
+
+                adaugaPreferinta(
+
+                    'Teme de interes',
+
+                    obtineDenumiri(preferinte.themes, teme)
+                );
+
+                adaugaPreferinta(
+
+                    'Lungimea cărților',
+
+                    eticheteLungime[preferinte.bookLength]
+                        || 'Nespecificată'
+                );
+
+                adaugaPreferinta(
+
+                    'Atmosferă',
+
+                    eticheteAtmosfera[preferinte.mood]
+                        || 'Nespecificată'
+                );
+
+                adaugaPreferinta(
+
+                    'Ritm narativ',
+
+                    eticheteRitm[preferinte.pace]
+                        || 'Nespecificat'
+                );
+
+                adaugaPreferinta(
+
+                    'Prioritate',
+
+                    etichetePrioritate[preferinte.priority]
+                        || 'Nespecificată'
+                );
+
+                // Afisam profilul personal de lectura.
+                mesajIncarcare.classList.add('d-none');
+
+                preferinteSalvate.classList.remove('d-none');
+
+            } catch (eroare) {
+
+                console.error(eroare);
+
+                afiseazaEroare(eroare.message);
+            }
+        }
+
+        // Incarcam preferintele la deschiderea paginii.
+        incarcaPreferintePersonale();</script>
+
+    <!-- F7/F8 - Incarcam meniul dinamic al utilizatorului. -->
+    <script src="/js/navigation.js"></script>
+
+</body>
+</html>

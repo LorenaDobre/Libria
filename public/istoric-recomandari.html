@@ -1,0 +1,891 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Istoricul recomandărilor - Libria</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #faf7f2;
+            color: #49345f;
+        }
+
+        .navbar {
+            background: #49345f;
+        }
+
+        .navbar-brand {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        main {
+            max-width: 1000px !important;
+        }
+
+        .eticheta {
+            color: #806495;
+            font-size: .8rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .istoric-card {
+            background: white;
+            border: 1px solid #e4d8ed;
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(73,52,95,.06);
+        }
+
+        .criterii {
+            background: #f7f2fa;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+            .criterii p {
+                margin-bottom: 8px;
+                overflow-wrap: anywhere;
+            }
+
+                .criterii p:last-child {
+                    margin-bottom: 0;
+                }
+
+        .btn-libria {
+            background: #69439b;
+            color: white;
+            border: 1px solid #69439b;
+        }
+
+            .btn-libria:hover,
+            .btn-libria:focus-visible {
+                background: #49345f;
+                color: white;
+            }
+
+        .carte-istoric {
+            background: #faf7f2;
+            border: 1px solid #eee5dc;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .pozitie {
+            min-width: 36px;
+            color: #806495;
+            font-weight: 700;
+        }
+
+        .scor {
+            background: #eee5f8;
+            color: #49345f;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .text-secundar {
+            color: #756781;
+        }
+
+        .link-carte {
+            color: #69439b;
+            font-weight: 600;
+        }
+
+        .titlu-carte {
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Meniul de navigare comun al aplicatiei Libria. -->
+    <nav class="navbar navbar-dark py-3">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+
+            <a class="navbar-brand" href="/">Libria</a>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                <!-- Buton pentru revenirea la catalog. -->
+                <a class="btn btn-outline-light"
+                   href="/index.html">
+                    Înapoi la catalog
+                </a>
+
+                <!-- Meniul dinamic al utilizatorului. -->
+                <div id="meniu-cont"
+                     class="d-flex flex-wrap align-items-center gap-2 bg-white rounded-3 p-2">
+                </div>
+
+            </div>
+
+        </div>
+    </nav>
+
+    <main class="container py-5">
+
+        <!-- F12 - Antetul paginii de istoric. -->
+        <header class="mb-4">
+
+            <p class="eticheta mb-2">
+                CONTUL MEU LIBRIA
+            </p>
+
+            <h1 class="fw-bold">
+                Istoricul recomandărilor
+            </h1>
+
+            <p class="text-secundar">
+                Revino oricând la recomandările tale anterioare,
+                cu preferințele și scorurile de la momentul generării.
+            </p>
+
+        </header>
+
+        <!-- Mesaj pentru incarcare si eventualele erori. -->
+        <div id="mesaj-istoric"
+             class="alert alert-info"
+             role="status"
+             aria-live="polite">
+
+            Se încarcă istoricul recomandărilor...
+
+        </div>
+
+        <!-- Mesaj afisat daca cititorul nu are istoric. -->
+        <section id="istoric-gol"
+                 class="istoric-card text-center d-none">
+
+            <h2 class="h4">
+                Nu ai încă recomandări salvate
+            </h2>
+
+            <p class="text-secundar">
+                După ce generezi recomandări în contul tău,
+                acestea vor apărea automat aici.
+            </p>
+
+            <a href="/" class="btn btn-libria">
+                Înapoi la pagina principală
+            </a>
+
+        </section>
+
+        <!-- Numarul seturilor salvate. -->
+        <p id="numar-seturi"
+           class="text-secundar d-none">
+        </p>
+
+        <!-- F12 - Lista seturilor de recomandari anterioare. -->
+        <div id="lista-istoric"
+             class="d-grid gap-4">
+        </div>
+
+    </main>
+
+    <script src="/js/navigation.js"></script>
+
+    <script>
+
+                // F12 - Elementele interfetei pentru istoricul recomandarilor.
+                const mesajIstoric =
+                    document.getElementById('mesaj-istoric');
+
+                const listaIstoric =
+                    document.getElementById('lista-istoric');
+
+                const istoricGol =
+                    document.getElementById('istoric-gol');
+
+                const numarSeturi =
+                    document.getElementById('numar-seturi');
+
+
+                // Transformam valorile salvate in etichete usor de citit.
+                const lungimi = {
+                    scurta: 'Scurtă (maximum 200 pagini)',
+                    medie: 'Medie (201–400 pagini)',
+                    lunga: 'Lungă (peste 400 pagini)',
+                    oricare: 'Oricare'
+                };
+
+                const atmosfere = {
+                    relaxanta: 'Relaxantă',
+                    misterioasa: 'Misterioasă',
+                    emotionanta: 'Emoționantă',
+                    suspans: 'Suspans',
+                    oricare: 'Oricare'
+                };
+
+                const ritmuri = {
+                    lent: 'Lent',
+                    echilibrat: 'Echilibrat',
+                    alert: 'Alert',
+                    oricare: 'Oricare'
+                };
+
+                const prioritati = {
+                    genres: 'Genurile literare',
+                    themes: 'Temele de interes',
+                    bookLength: 'Lungimea cărții',
+                    egal: 'Toate în mod egal'
+                };
+
+
+                // Cream elementele DOM fara a introduce
+                // datele utilizatorului ca HTML.
+                function element(tag, clase = '', continut = '') {
+
+                    const nod = document.createElement(tag);
+
+                    nod.className = clase;
+                    nod.textContent = continut;
+
+                    return nod;
+                }
+
+
+                // Obtinem eticheta corespunzatoare unei preferinte.
+                function etichetaValoare(dictionar, valoare) {
+
+                    return Object.hasOwn(dictionar, valoare)
+                        ? dictionar[valoare]
+                        : 'Nespecificată';
+                }
+
+
+                // Formatam data si ora generarii in limba romana.
+                function formateazaData(data) {
+
+                    const moment = new Date(data);
+
+                    if (Number.isNaN(moment.getTime())) {
+
+                        return 'Dată indisponibilă';
+                    }
+
+                    return moment.toLocaleString('ro-RO', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+                }
+
+
+                // Obtinem denumirile genurilor sau temelor
+                // salvate la momentul generarii.
+                function denumiriSelectate(lista) {
+
+                    if (!Array.isArray(lista) || lista.length === 0) {
+
+                        return 'Nespecificate';
+                    }
+
+                    return lista
+                        .map(item => item.name || `ID ${item.id}`)
+                        .join(', ');
+                }
+
+
+                // Adaugam un criteriu in rezumatul preferintelor.
+                function adaugaCriteriu(container, eticheta, valoare) {
+
+                    const rand = element('p');
+
+                    rand.append(
+                        element('strong', '', eticheta + ': ')
+                    );
+
+                    rand.append(
+                        document.createTextNode(valoare)
+                    );
+
+                    container.append(rand);
+                }
+
+
+                // F12 - Afisam copia criteriilor salvata in istoric,
+                // nu preferintele actuale ale cititorului.
+                function creeazaCriterii(criterii) {
+
+                    const container = element(
+                        'div',
+                        'criterii mb-3'
+                    );
+
+                    adaugaCriteriu(
+                        container,
+                        'Genuri literare',
+                        denumiriSelectate(criterii.genres)
+                    );
+
+                    adaugaCriteriu(
+                        container,
+                        'Teme de interes',
+                        denumiriSelectate(criterii.themes)
+                    );
+
+                    adaugaCriteriu(
+                        container,
+                        'Lungime',
+                        etichetaValoare(lungimi, criterii.bookLength)
+                    );
+
+                    adaugaCriteriu(
+                        container,
+                        'Atmosferă',
+                        etichetaValoare(atmosfere, criterii.mood)
+                    );
+
+                    adaugaCriteriu(
+                        container,
+                        'Ritm',
+                        etichetaValoare(ritmuri, criterii.pace)
+                    );
+
+                    adaugaCriteriu(
+                        container,
+                        'Prioritate',
+                        etichetaValoare(prioritati, criterii.priority)
+                    );
+
+
+                    // F11/F12 - Afisam informatiile despre evaluarile
+                    // disponibile algoritmului la momentul generarii.
+                    const adaptare = criterii.ratingAdaptation;
+
+                    adaugaCriteriu(
+                        container,
+                        'Adaptare prin evaluări',
+                        adaptare?.enabled
+                            ? `Da – ${adaptare.ratingCount} evaluări anterioare disponibile algoritmului`
+                            : 'Nu'
+                    );
+
+                    container.append(
+                        element(
+                            'p',
+                            'small text-secundar mt-2',
+                            'Scorul inițial folosește genurile, temele și lungimea. Atmosfera, ritmul și prioritatea sunt răspunsuri păstrate din chestionar.'
+                        )
+                    );
+
+                    return container;
+                }
+
+
+                // F12 - Afisam titlul, autorul, pozitia
+                // si scorul original al unei carti recomandate.
+                function creeazaCarte(carte) {
+
+                    const rand = element(
+                        'article',
+                        'carte-istoric d-flex flex-wrap align-items-center gap-3'
+                    );
+
+                    // Pozitia originala in clasament.
+                    rand.append(
+                        element(
+                            'span',
+                            'pozitie',
+                            `#${carte.rank_position}`
+                        )
+                    );
+
+                    const informatii = element(
+                        'div',
+                        'flex-grow-1'
+                    );
+
+                    // Titlul salvat in istoric.
+                    informatii.append(
+                        element(
+                            'h3',
+                            'h6 fw-bold mb-1 titlu-carte',
+                            carte.title
+                        )
+                    );
+
+                    // Autorul salvat in istoric.
+                    informatii.append(
+                        element(
+                            'p',
+                            'text-secundar mb-1',
+                            carte.author
+                        )
+                    );
+
+
+                    // F12/F14 - Permitem accesarea detaliilor
+                    // numai daca volumul este disponibil in catalog.
+                    if (
+                        carte.is_active &&
+                        Number.isSafeInteger(carte.book_id) &&
+                        carte.book_id > 0
+                    ) {
+
+                        const link = element(
+                            'a',
+                            'link-carte small',
+                            'Vezi detaliile cărții'
+                        );
+
+                        link.href = `/book.html?id=${carte.book_id}`;
+
+                        informatii.append(link);
+
+                    } else {
+
+                        // Pastram informatiile istorice chiar daca
+                        // volumul a fost eliminat din catalog.
+                        informatii.append(
+                            element(
+                                'p',
+                                'small text-secundar mb-0',
+                                'Cartea nu mai este disponibilă în catalog.'
+                            )
+                        );
+                    }
+
+                    rand.append(informatii);
+
+
+                    // Formatam scorul salvat fara a-l recalcula.
+                    const scor = Number(carte.score).toLocaleString(
+                        'ro-RO',
+                        {
+                            maximumFractionDigits: 2
+                        }
+                    );
+
+                    rand.append(
+                        element(
+                            'span',
+                            'scor',
+                            `${scor}%`
+                        )
+                    );
+
+                    return rand;
+                }
+
+
+                // Afisam mesajele de eroare.
+                function afiseazaEroare(mesaj) {
+
+                    mesajIstoric.className = 'alert alert-danger';
+
+                    mesajIstoric.textContent = mesaj;
+                }
+
+
+                // F12 - Daca sesiunea a expirat sau utilizatorul
+                // nu este autentificat, revenim la autentificare.
+                function cereAutentificare() {
+
+                    listaIstoric.replaceChildren();
+
+                    istoricGol.classList.add('d-none');
+
+                    numarSeturi.classList.add('d-none');
+
+                    window.location.replace('/autentificare.html');
+                }
+
+
+                // F12 - Istoricul este rezervat cititorilor autentificati.
+                // Daca serverul returneaza 403, eliminam datele afisate
+                // si informam utilizatorul ca nu are dreptul de acces.
+                function refuzaAccesul() {
+
+                    listaIstoric.replaceChildren();
+
+                    istoricGol.classList.add('d-none');
+
+                    numarSeturi.classList.add('d-none');
+
+                    afiseazaEroare(
+                        'Istoricul recomandărilor este disponibil numai cititorilor autentificați.'
+                    );
+                }
+
+
+                // F12 - Cream un card pentru fiecare generare anterioara.
+                function creeazaSetIstoric(set) {
+
+                    const card = element(
+                        'article',
+                        'istoric-card'
+                    );
+
+                    card.id = `istoric-${set.id}`;
+
+
+                    // Afisam data si ora generarii.
+                    card.append(
+                        element(
+                            'h2',
+                            'h5 fw-bold mb-3',
+                            formateazaData(set.generated_at)
+                        )
+                    );
+
+
+                    // Afisam criteriile originale.
+                    card.append(
+                        creeazaCriterii(set.criteria || {})
+                    );
+
+
+                    // Afisam numarul cartilor recomandate.
+                    card.append(
+                        element(
+                            'p',
+                            'text-secundar fw-semibold',
+                            `${set.book_count} ${set.book_count === 1
+                                ? 'carte recomandată'
+                                : 'cărți recomandate'}`
+                        )
+                    );
+
+
+                    // Buton pentru consultarea clasamentului anterior.
+                    const buton = element(
+                        'button',
+                        'btn btn-libria',
+                        'Vezi recomandările anterioare'
+                    );
+
+                    buton.type = 'button';
+
+                    buton.setAttribute(
+                        'aria-expanded',
+                        'false'
+                    );
+
+                    buton.setAttribute(
+                        'aria-controls',
+                        `carti-${set.id}`
+                    );
+
+
+                    // Sectiunea in care vor fi afisate cartile.
+                    const detalii = element(
+                        'div',
+                        'd-none mt-4'
+                    );
+
+                    detalii.id = `carti-${set.id}`;
+
+                    detalii.setAttribute(
+                        'aria-live',
+                        'polite'
+                    );
+
+                    card.append(buton, detalii);
+
+
+                    // F12 - Consultam setul salvat prin GET.
+                    // Nu apelam algoritmul de recomandare.
+                    buton.addEventListener('click', async () => {
+
+                        // Daca lista este deja deschisa, o ascundem.
+                        if (!detalii.classList.contains('d-none')) {
+
+                            detalii.classList.add('d-none');
+
+                            buton.textContent =
+                                'Vezi recomandările anterioare';
+
+                            buton.setAttribute(
+                                'aria-expanded',
+                                'false'
+                            );
+
+                            return;
+                        }
+
+
+                        // Pregatim interfata pentru incarcare.
+                        buton.disabled = true;
+
+                        buton.textContent = 'Se încarcă...';
+
+                        detalii.classList.remove('d-none');
+
+                        buton.setAttribute(
+                            'aria-expanded',
+                            'true'
+                        );
+
+                        detalii.replaceChildren(
+                            element(
+                                'p',
+                                'text-secundar',
+                                'Se încarcă lista cărților...'
+                            )
+                        );
+
+
+                        try {
+
+                            // Solicitam detaliile setului salvat.
+                            const raspuns = await fetch(
+                                `/api/history/${set.id}`,
+                                {
+                                    cache: 'no-store'
+                                }
+                            );
+
+
+                            // Verificam daca sesiunea mai este valida.
+                            if (raspuns.status === 401) {
+
+                                cereAutentificare();
+
+                                return;
+                            }
+
+                            // F12 - Verificam dreptul de acces al cititorului.
+                            if (raspuns.status === 403) {
+
+                                refuzaAccesul();
+
+                                return;
+                            }
+
+                            if (!raspuns.ok) {
+
+                                throw new Error(
+                                    'Setul de recomandări nu a putut fi încărcat.'
+                                );
+                            }
+
+
+                            const date = await raspuns.json();
+
+                            const carti = date.istoric.books;
+
+                            if (!Array.isArray(carti)) {
+
+                                throw new Error(
+                                    'Datele primite sunt invalide.'
+                                );
+                            }
+
+
+                            // Afisam clasamentul original.
+                            detalii.replaceChildren(
+                                element(
+                                    'h3',
+                                    'h5 mb-2',
+                                    'Clasamentul original'
+                                )
+                            );
+
+                            detalii.append(
+                                element(
+                                    'p',
+                                    'small text-secundar',
+                                    'Scorurile sunt cele salvate la momentul generării.'
+                                )
+                            );
+
+
+                            // Tratam cazul in care setul nu contine carti.
+                            if (carti.length === 0) {
+
+                                detalii.append(
+                                    element(
+                                        'p',
+                                        'alert alert-info mb-0',
+                                        'Acest set nu conține cărți recomandate.'
+                                    )
+                                );
+
+                            } else {
+
+                                const lista = element(
+                                    'div',
+                                    'd-grid gap-2'
+                                );
+
+                                // Afisam cartile in ordinea salvata.
+                                carti.forEach(carte => {
+
+                                    lista.append(
+                                        creeazaCarte(carte)
+                                    );
+                                });
+
+                                detalii.append(lista);
+                            }
+
+                            buton.textContent =
+                                'Ascunde recomandările';
+
+                        } catch (eroare) {
+
+                            detalii.replaceChildren(
+                                element(
+                                    'p',
+                                    'alert alert-danger mb-0',
+                                    eroare.message
+                                )
+                            );
+
+                            buton.textContent =
+                                'Închide detaliile';
+
+                        } finally {
+
+                            buton.disabled = false;
+                        }
+                    });
+
+                    return card;
+                }
+
+
+                // F12 - Incarcam numai istoricul cititorului autentificat.
+                async function incarcaIstoric() {
+
+                    try {
+
+                        const raspuns = await fetch(
+                            '/api/history',
+                            {
+                                cache: 'no-store'
+                            }
+                        );
+
+
+                        // Vizitatorii nu pot consulta istoricul.
+                        if (raspuns.status === 401) {
+
+                            cereAutentificare();
+
+                            return;
+                        }
+
+                        // Administratorul nu poate consulta istoricul.
+                        if (raspuns.status === 403) {
+
+                            refuzaAccesul();
+
+                            return;
+                        }
+
+                        if (!raspuns.ok) {
+
+                            throw new Error(
+                                'Istoricul recomandărilor nu a putut fi încărcat.'
+                            );
+                        }
+
+
+                        const date = await raspuns.json();
+
+                        if (!Array.isArray(date.istoric)) {
+
+                            throw new Error(
+                                'Datele primite sunt invalide.'
+                            );
+                        }
+
+
+                        mesajIstoric.classList.add('d-none');
+
+                        listaIstoric.replaceChildren();
+
+
+                        // Afisam mesajul corespunzator istoricului gol.
+                        if (date.istoric.length === 0) {
+
+                            istoricGol.classList.remove('d-none');
+
+                            return;
+                        }
+
+
+                        // Afisam numarul total de seturi salvate.
+                        numarSeturi.textContent =
+                            `${date.istoric.length} ${date.istoric.length === 1
+                                ? 'set de recomandări salvat'
+                                : 'seturi de recomandări salvate'}`;
+
+                        numarSeturi.classList.remove('d-none');
+
+
+                        // Cream cardurile pentru fiecare set anterior.
+                        date.istoric.forEach(set => {
+
+                            listaIstoric.append(
+                                creeazaSetIstoric(set)
+                            );
+                        });
+
+
+                        // F12 - Permitem deschiderea directa a unui set
+                        // din pagina de recomandari.
+                        const id = Number(
+                            new URLSearchParams(
+                                window.location.search
+                            ).get('id')
+                        );
+
+                        if (Number.isSafeInteger(id) && id > 0) {
+
+                            const card = document.getElementById(
+                                `istoric-${id}`
+                            );
+
+                            if (card) {
+
+                                card.querySelector('button').click();
+
+                                card.scrollIntoView({
+                                    block: 'start'
+                                });
+                            }
+                        }
+
+                    } catch (eroare) {
+
+                        afiseazaEroare(eroare.message);
+                    }
+                }
+
+
+                // Reverificam sesiunea daca pagina este restaurata
+                // din cache-ul de navigare al browserului.
+                window.addEventListener('pageshow', eveniment => {
+
+                    if (eveniment.persisted) {
+
+                        window.location.reload();
+                    }
+                });
+
+
+                // Incarcam istoricul la deschiderea paginii.
+                incarcaIstoric();
+
+    </script>
+
+</body>
+</html>

@@ -296,7 +296,7 @@ async function deconecteazaUtilizator() {
     }
 }
 
-// F7/F8/F9 - Afisam meniul utilizatorului autentificat.
+// F7/F8/F9/F12 - Afisam meniul utilizatorului autentificat.
 function afiseazaMeniuUtilizator(
     utilizator,
     arePreferinte = false
@@ -374,6 +374,15 @@ function afiseazaMeniuUtilizator(
         );
 
         meniuCont.appendChild(bibliotecaPersonala);
+
+        // F12 - Istoricul este disponibil numai cititorilor autentificati.
+        // Administratorul nu are acces la istoricul recomandarilor.
+        const istoricRecomandari = creeazaLinkNavigare(
+            'Istoricul recomandărilor',
+            '/istoric-recomandari.html'
+        );
+
+        meniuCont.appendChild(istoricRecomandari);
 
     } else {
 

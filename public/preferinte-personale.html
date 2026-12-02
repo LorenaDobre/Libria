@@ -77,6 +77,22 @@
                 color: white;
             }
 
+        /* F13 - Buton secundar pentru modificarea preferintelor. */
+        .btn-libria-outline {
+            background: white;
+            color: #69439b;
+            border: 1px solid #69439b;
+            padding: 11px 23px;
+            border-radius: 10px;
+        }
+
+            .btn-libria-outline:hover,
+            .btn-libria-outline:focus-visible {
+                background: #69439b;
+                color: white;
+                border-color: #69439b;
+            }
+
         @media (max-width: 576px) {
             .preferinte-card {
                 padding: 20px;
@@ -122,7 +138,7 @@
             </h1>
 
             <p class="text-muted">
-                Consultă preferințele de lectură salvate
+                Consultă și modifică preferințele de lectură salvate
                 în contul tău personal.
             </p>
 
@@ -165,7 +181,7 @@
 
         </section>
 
-        <!-- F8 - Afisarea preferintelor salvate in cont. -->
+        <!-- F8/F13 - Afisarea preferintelor salvate in cont. -->
         <section id="preferinte-salvate"
                  class="preferinte-card d-none">
 
@@ -175,8 +191,17 @@
 
             <div id="lista-preferinte"></div>
 
-            <div class="text-center mt-4">
+            <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
 
+                <!-- F13 - Deschidem chestionarul in modul de editare. -->
+                <a href="/preferinte.html?editare=1"
+                   class="btn btn-libria-outline">
+
+                    Modifică preferințele
+
+                </a>
+
+                <!-- F8 - Generam recomandari folosind preferintele salvate. -->
                 <a href="/recomandari.html?salvate=1"
                    class="btn btn-libria">
 
@@ -190,239 +215,248 @@
 
     </main>
 
-    <script>'use strict';
+    <script>
+                'use strict';
 
-        // F8 - Selectam elementele paginii.
-        const mesajIncarcare =
-            document.getElementById('mesaj-incarcare');
+                // F8 - Selectam elementele paginii.
+                const mesajIncarcare =
+                    document.getElementById('mesaj-incarcare');
 
-        const mesajEroare =
-            document.getElementById('mesaj-eroare');
+                const mesajEroare =
+                    document.getElementById('mesaj-eroare');
 
-        const faraPreferinte =
-            document.getElementById('fara-preferinte');
+                const faraPreferinte =
+                    document.getElementById('fara-preferinte');
 
-        const preferinteSalvate =
-            document.getElementById('preferinte-salvate');
+                const preferinteSalvate =
+                    document.getElementById('preferinte-salvate');
 
-        const listaPreferinte =
-            document.getElementById('lista-preferinte');
+                const listaPreferinte =
+                    document.getElementById('lista-preferinte');
 
-        // F8 - Construim o linie pentru fiecare preferinta.
-        function adaugaPreferinta(titlu, valoare) {
 
-            const linie = document.createElement('div');
+                // F8 - Construim o linie pentru fiecare preferinta.
+                function adaugaPreferinta(titlu, valoare) {
 
-            linie.className = 'preferinta-linie';
+                    const linie = document.createElement('div');
 
-            const eticheta = document.createElement('strong');
+                    linie.className = 'preferinta-linie';
 
-            eticheta.textContent = titlu;
+                    const eticheta = document.createElement('strong');
 
-            const continut = document.createElement('span');
+                    eticheta.textContent = titlu;
 
-            continut.className = 'preferinta-valoare';
-            continut.textContent = valoare;
+                    const continut = document.createElement('span');
 
-            linie.append(eticheta, continut);
+                    continut.className = 'preferinta-valoare';
+                    continut.textContent = valoare;
 
-            listaPreferinte.appendChild(linie);
-        }
+                    linie.append(eticheta, continut);
 
-        // Transformam ID-urile genurilor si temelor in denumiri.
-        function obtineDenumiri(iduri, optiuni) {
-
-            const selectate = new Set(iduri.map(Number));
-
-            const denumiri = optiuni
-                .filter(optiune =>
-                    selectate.has(Number(optiune.id))
-                )
-                .map(optiune => optiune.name);
-
-            return denumiri.length > 0
-                ? denumiri.join(', ')
-                : 'Nespecificat';
-        }
-
-        // Afisam o eroare in interfata.
-        function afiseazaEroare(text) {
-
-            mesajIncarcare.classList.add('d-none');
-
-            mesajEroare.textContent = text;
-
-            mesajEroare.classList.remove('d-none');
-        }
-
-        // F8 - Incarcam preferintele asociate contului autentificat.
-        async function incarcaPreferintePersonale() {
-
-            try {
-
-                // Serverul identifica utilizatorul prin sesiune.
-                const raspuns = await fetch('/api/preferences', {
-                    cache: 'no-store'
-                });
-
-                // Vizitatorii sunt directionati la autentificare.
-                if (raspuns.status === 401) {
-
-                    window.location.href = '/autentificare.html';
-
-                    return;
+                    listaPreferinte.appendChild(linie);
                 }
 
-                // Administratorul nu poate accesa preferintele personale.
-                if (raspuns.status === 403) {
 
-                    afiseazaEroare(
-                        'Această pagină este disponibilă doar cititorilor autentificați.'
-                    );
+                // Transformam ID-urile genurilor si temelor in denumiri.
+                function obtineDenumiri(iduri, optiuni) {
 
-                    return;
+                    const selectate = new Set(iduri.map(Number));
+
+                    const denumiri = optiuni
+                        .filter(optiune =>
+                            selectate.has(Number(optiune.id))
+                        )
+                        .map(optiune => optiune.name);
+
+                    return denumiri.length > 0
+                        ? denumiri.join(', ')
+                        : 'Nespecificat';
                 }
 
-                if (!raspuns.ok) {
 
-                    throw new Error(
-                        'Preferințele nu au putut fi încărcate.'
-                    );
-                }
-
-                const rezultat = await raspuns.json();
-
-                const preferinte = rezultat.preferinte;
-
-                // Daca nu exista preferinte, afisam accesul la chestionar.
-                if (!preferinte) {
+                // Afisam o eroare in interfata.
+                function afiseazaEroare(text) {
 
                     mesajIncarcare.classList.add('d-none');
 
-                    faraPreferinte.classList.remove('d-none');
+                    mesajEroare.textContent = text;
 
-                    return;
+                    mesajEroare.classList.remove('d-none');
                 }
 
-                // Incarcam genurile si temele din baza de date.
-                const [raspunsGenuri, raspunsTeme] =
-                    await Promise.all([
 
-                        fetch('/api/genres'),
+                // F8 - Incarcam preferintele asociate contului autentificat.
+                async function incarcaPreferintePersonale() {
 
-                        fetch('/api/themes')
+                    try {
 
-                    ]);
+                        // Serverul identifica utilizatorul prin sesiune.
+                        const raspuns = await fetch('/api/preferences', {
+                            cache: 'no-store'
+                        });
 
-                if (!raspunsGenuri.ok || !raspunsTeme.ok) {
+                        // Vizitatorii sunt directionati la autentificare.
+                        if (raspuns.status === 401) {
 
-                    throw new Error(
-                        'Denumirile genurilor și temelor nu au putut fi încărcate.'
-                    );
+                            window.location.href = '/autentificare.html';
+
+                            return;
+                        }
+
+                        // Administratorul nu poate accesa preferintele personale.
+                        if (raspuns.status === 403) {
+
+                            afiseazaEroare(
+                                'Această pagină este disponibilă doar cititorilor autentificați.'
+                            );
+
+                            return;
+                        }
+
+                        if (!raspuns.ok) {
+
+                            throw new Error(
+                                'Preferințele nu au putut fi încărcate.'
+                            );
+                        }
+
+                        const rezultat = await raspuns.json();
+
+                        const preferinte = rezultat.preferinte;
+
+                        // Daca nu exista preferinte, afisam accesul la chestionar.
+                        if (!preferinte) {
+
+                            mesajIncarcare.classList.add('d-none');
+
+                            faraPreferinte.classList.remove('d-none');
+
+                            return;
+                        }
+
+                        // Incarcam genurile si temele din baza de date.
+                        const [raspunsGenuri, raspunsTeme] =
+                            await Promise.all([
+
+                                fetch('/api/genres'),
+
+                                fetch('/api/themes')
+
+                            ]);
+
+                        if (!raspunsGenuri.ok || !raspunsTeme.ok) {
+
+                            throw new Error(
+                                'Denumirile genurilor și temelor nu au putut fi încărcate.'
+                            );
+                        }
+
+                        const genuri = await raspunsGenuri.json();
+
+                        const teme = await raspunsTeme.json();
+
+                        // Stabilim denumirile afisate pentru valorile salvate.
+                        const eticheteLungime = {
+
+                            scurta: 'Până la 200 de pagini',
+                            medie: '201–400 de pagini',
+                            lunga: 'Peste 400 de pagini',
+                            oricare: 'Fără preferință'
+                        };
+
+                        const eticheteAtmosfera = {
+
+                            relaxanta: 'Relaxantă',
+                            misterioasa: 'Misterioasă',
+                            emotionanta: 'Emoționantă',
+                            suspans: 'Plină de suspans',
+                            oricare: 'Nu contează'
+                        };
+
+                        const eticheteRitm = {
+
+                            lent: 'Lent',
+                            echilibrat: 'Echilibrat',
+                            alert: 'Alert',
+                            oricare: 'Nu contează'
+                        };
+
+                        const etichetePrioritate = {
+
+                            genres: 'Genul literar',
+                            themes: 'Temele abordate',
+                            bookLength: 'Lungimea cărții',
+                            egal: 'Toate la fel de importante'
+                        };
+
+                        listaPreferinte.replaceChildren();
+
+                        // F8 - Afisam toate cele sase preferinte salvate.
+                        adaugaPreferinta(
+
+                            'Genuri literare',
+
+                            obtineDenumiri(preferinte.genres, genuri)
+                        );
+
+                        adaugaPreferinta(
+
+                            'Teme de interes',
+
+                            obtineDenumiri(preferinte.themes, teme)
+                        );
+
+                        adaugaPreferinta(
+
+                            'Lungimea cărților',
+
+                            eticheteLungime[preferinte.bookLength]
+                                || 'Nespecificată'
+                        );
+
+                        adaugaPreferinta(
+
+                            'Atmosferă',
+
+                            eticheteAtmosfera[preferinte.mood]
+                                || 'Nespecificată'
+                        );
+
+                        adaugaPreferinta(
+
+                            'Ritm narativ',
+
+                            eticheteRitm[preferinte.pace]
+                                || 'Nespecificat'
+                        );
+
+                        adaugaPreferinta(
+
+                            'Prioritate',
+
+                            etichetePrioritate[preferinte.priority]
+                                || 'Nespecificată'
+                        );
+
+                        // F8/F13 - Afisam profilul personal de lectura
+                        // impreuna cu optiunile de modificare si recomandare.
+                        mesajIncarcare.classList.add('d-none');
+
+                        preferinteSalvate.classList.remove('d-none');
+
+                    } catch (eroare) {
+
+                        console.error(eroare);
+
+                        afiseazaEroare(eroare.message);
+                    }
                 }
 
-                const genuri = await raspunsGenuri.json();
 
-                const teme = await raspunsTeme.json();
+                // Incarcam preferintele la deschiderea paginii.
+                incarcaPreferintePersonale();
 
-                // Stabilim denumirile afisate pentru valorile salvate.
-                const eticheteLungime = {
-
-                    scurta: 'Până la 200 de pagini',
-                    medie: '201–400 de pagini',
-                    lunga: 'Peste 400 de pagini',
-                    oricare: 'Fără preferință'
-                };
-
-                const eticheteAtmosfera = {
-
-                    relaxanta: 'Relaxantă',
-                    misterioasa: 'Misterioasă',
-                    emotionanta: 'Emoționantă',
-                    suspans: 'Plină de suspans',
-                    oricare: 'Nu contează'
-                };
-
-                const eticheteRitm = {
-
-                    lent: 'Lent',
-                    echilibrat: 'Echilibrat',
-                    alert: 'Alert',
-                    oricare: 'Nu contează'
-                };
-
-                const etichetePrioritate = {
-
-                    genres: 'Genul literar',
-                    themes: 'Temele abordate',
-                    bookLength: 'Lungimea cărții',
-                    egal: 'Toate la fel de importante'
-                };
-
-                listaPreferinte.replaceChildren();
-
-                // F8 - Afisam toate cele sase preferinte salvate.
-                adaugaPreferinta(
-
-                    'Genuri literare',
-
-                    obtineDenumiri(preferinte.genres, genuri)
-                );
-
-                adaugaPreferinta(
-
-                    'Teme de interes',
-
-                    obtineDenumiri(preferinte.themes, teme)
-                );
-
-                adaugaPreferinta(
-
-                    'Lungimea cărților',
-
-                    eticheteLungime[preferinte.bookLength]
-                        || 'Nespecificată'
-                );
-
-                adaugaPreferinta(
-
-                    'Atmosferă',
-
-                    eticheteAtmosfera[preferinte.mood]
-                        || 'Nespecificată'
-                );
-
-                adaugaPreferinta(
-
-                    'Ritm narativ',
-
-                    eticheteRitm[preferinte.pace]
-                        || 'Nespecificat'
-                );
-
-                adaugaPreferinta(
-
-                    'Prioritate',
-
-                    etichetePrioritate[preferinte.priority]
-                        || 'Nespecificată'
-                );
-
-                // Afisam profilul personal de lectura.
-                mesajIncarcare.classList.add('d-none');
-
-                preferinteSalvate.classList.remove('d-none');
-
-            } catch (eroare) {
-
-                console.error(eroare);
-
-                afiseazaEroare(eroare.message);
-            }
-        }
-
-        // Incarcam preferintele la deschiderea paginii.
-        incarcaPreferintePersonale();</script>
+    </script>
 
     <!-- F7/F8 - Incarcam meniul dinamic al utilizatorului. -->
     <script src="/js/navigation.js"></script>

@@ -296,7 +296,7 @@ async function deconecteazaUtilizator() {
     }
 }
 
-// F7/F8/F9/F12 - Afisam meniul utilizatorului autentificat.
+// F7/F8/F9/F12/F14 - Afisam meniul utilizatorului autentificat.
 function afiseazaMeniuUtilizator(
     utilizator,
     arePreferinte = false
@@ -388,6 +388,18 @@ function afiseazaMeniuUtilizator(
 
         // Administratorul poate utiliza chestionarul temporar.
         afiseazaButonDescopera(true);
+
+        // F14 - Afisam administrarea catalogului numai Administratorului.
+        if (utilizator.role === 'admin') {
+
+            const administrareCatalog = creeazaLinkNavigare(
+                'Administrare catalog',
+                '/administrare-catalog.html',
+                true
+            );
+
+            meniuCont.appendChild(administrareCatalog);
+        }
     }
 
     // F7 - Cream butonul de deconectare.

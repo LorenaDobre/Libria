@@ -56,6 +56,12 @@ const {
     eliminaCarteDinBiblioteca
 } = require('./services/libraryService');
 
+// F10 - Importam serviciul pentru evaluarea cartilor.
+const {
+    incarcaEvaluare,
+    salveazaEvaluare
+} = require('./services/ratingService');
+
 // Initializam serverul Express si stabilim portul.
 const app = express();
 
@@ -646,6 +652,86 @@ app.delete(
 
             res.status(500).json({
                 error: 'Cartea nu a putut fi eliminata din biblioteca.'
+            });
+        }
+    }
+);
+
+// F10 - Incarcam evaluarea personala a unei carti.
+app.get(
+    '/api/ratings/:bookId',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const bookId = Number(req.params.bookId);
+
+            // Incarcam numai evaluarea cititorului autentificat.
+            const rezultat = await incarcaEvaluare(
+                req.user.id,
+                bookId
+            );
+
+            if (rezultat.error) {
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            // Returnam null daca nu exista o evaluare anterioara.
+            res.json({
+                evaluare: rezultat.evaluare
+            });
+
+        } catch (eroare) {
+            console.error('Eroare la incarcarea evaluarii:', eroare.message);
+
+            res.status(500).json({
+                error: 'Evaluarea nu a putut fi incarcata.'
+            });
+        }
+    }
+);
+
+// F10 - Salvam sau modificam evaluarea personala a unei carti.
+app.put(
+    '/api/ratings/:bookId',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const bookId = Number(req.params.bookId);
+            const { rating } = req.body || {};
+
+            // Identificatorul cititorului provine din sesiune.
+            // Serviciul valideaza nota si modelul verifica daca
+            // volumul este activ si marcat drept citit.
+            const rezultat = await salveazaEvaluare(
+                req.user.id,
+                bookId,
+                rating
+            );
+
+            if (rezultat.error) {
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            res.json({
+                message: 'Evaluarea a fost salvata cu succes.',
+                evaluare: rezultat.evaluare
+            });
+
+        } catch (eroare) {
+            console.error('Eroare la salvarea evaluarii:', eroare.message);
+
+            res.status(500).json({
+                error: 'Evaluarea nu a putut fi salvata.'
             });
         }
     }

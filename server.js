@@ -48,6 +48,14 @@ const {
     incarcaPreferintePersonale
 } = require('./services/preferenceService');
 
+// F9 - Importam serviciul pentru biblioteca personala.
+const {
+    incarcaBibliotecaPersonala,
+    verificaCarteInBiblioteca,
+    salveazaCarteInBiblioteca,
+    eliminaCarteDinBiblioteca
+} = require('./services/libraryService');
+
 // Initializam serverul Express si stabilim portul.
 const app = express();
 
@@ -505,6 +513,139 @@ app.post(
 
             res.status(500).json({
                 error: 'Nu s-au putut salva preferintele.'
+            });
+        }
+    }
+);
+
+// F9 - Incarcam toate cartile din biblioteca personala.
+app.get(
+    '/api/library',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const carti = await incarcaBibliotecaPersonala(req.user.id);
+
+            res.json({ carti });
+
+        } catch (eroare) {
+            console.error('Eroare la incarcarea bibliotecii:', eroare.message);
+
+            res.status(500).json({
+                error: 'Biblioteca personala nu a putut fi incarcata.'
+            });
+        }
+    }
+);
+
+// F9 - Verificam daca o carte se afla in biblioteca cititorului.
+app.get(
+    '/api/library/:bookId',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const bookId = Number(req.params.bookId);
+
+            const rezultat = await verificaCarteInBiblioteca(
+                req.user.id,
+                bookId
+            );
+
+            if (rezultat.error) {
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            // Returnam null daca volumul nu este in biblioteca.
+            res.json({ carte: rezultat.carte });
+
+        } catch (eroare) {
+            console.error('Eroare la verificarea cartii:', eroare.message);
+
+            res.status(500).json({
+                error: 'Nu s-a putut verifica biblioteca personala.'
+            });
+        }
+    }
+);
+
+// F9 - Adaugam o carte sau actualizam categoria acesteia.
+app.put(
+    '/api/library/:bookId',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const bookId = Number(req.params.bookId);
+            const { status } = req.body || {};
+
+            // Identificatorul cititorului provine din sesiune,
+            // nu din datele trimise de frontend.
+            const rezultat = await salveazaCarteInBiblioteca(
+                req.user.id,
+                bookId,
+                status
+            );
+
+            if (rezultat.error) {
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            res.json({
+                message: 'Cartea a fost salvata in biblioteca personala.',
+                carte: rezultat.carte
+            });
+
+        } catch (eroare) {
+            console.error('Eroare la salvarea cartii:', eroare.message);
+
+            res.status(500).json({
+                error: 'Cartea nu a putut fi salvata in biblioteca.'
+            });
+        }
+    }
+);
+
+// F9 - Eliminam o carte numai din biblioteca cititorului.
+app.delete(
+    '/api/library/:bookId',
+    necesitaAutentificare,
+    necesitaCititor,
+    async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+
+        try {
+            const bookId = Number(req.params.bookId);
+
+            const rezultat = await eliminaCarteDinBiblioteca(
+                req.user.id,
+                bookId
+            );
+
+            if (rezultat.error) {
+                return res.status(rezultat.status).json({
+                    error: rezultat.error
+                });
+            }
+
+            res.json({ message: rezultat.message });
+
+        } catch (eroare) {
+            console.error('Eroare la eliminarea cartii:', eroare.message);
+
+            res.status(500).json({
+                error: 'Cartea nu a putut fi eliminata din biblioteca.'
             });
         }
     }

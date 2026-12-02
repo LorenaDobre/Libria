@@ -109,6 +109,70 @@
             font-size: 1.05rem;
         }
 
+        /* F9 - Stilurile sectiunii pentru biblioteca personala. */
+
+        .library-panel {
+            background: #f7f2fa;
+            border: 1px solid #e4d8ed;
+            border-radius: 16px;
+            padding: 22px;
+            margin-top: 24px;
+        }
+
+        .library-title {
+            color: #49345f;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .library-status {
+            color: #756781;
+            font-size: 0.95rem;
+        }
+
+        .btn-remove-library {
+            background: transparent;
+            color: #a33b49;
+            border: 1px solid #a33b49;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-weight: 600;
+        }
+
+            .btn-remove-library:hover {
+                background: #a33b49;
+                color: white;
+            }
+
+        /* F9 - Butoanele pentru selectarea categoriei de lectura. */
+
+        .btn-library-category {
+            background: white;
+            color: #58406f;
+            border: 1px solid #58406f;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+            .btn-library-category:hover {
+                background: #eee4f4;
+                color: #49345f;
+                border-color: #58406f;
+            }
+
+            .btn-library-category.active {
+                background: #58406f;
+                color: white;
+                border-color: #58406f;
+            }
+
+            .btn-library-category:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
         @media (max-width: 768px) {
             .book-container {
                 padding: 24px;
@@ -116,6 +180,10 @@
 
             .book-title {
                 font-size: 1.7rem;
+            }
+
+            .library-panel {
+                padding: 16px;
             }
         }
     </style>
@@ -162,6 +230,7 @@
             <div class="row g-5">
 
                 <div class="col-md-4 text-center">
+
                     <img id="bookCover"
                          class="book-cover d-none"
                          alt="Coperta cartii">
@@ -169,6 +238,7 @@
                     <div id="coverPlaceholder"
                          class="cover-placeholder d-none">
                     </div>
+
                 </div>
 
                 <div class="col-md-8">
@@ -176,6 +246,70 @@
                     <h1 id="bookTitle" class="book-title"></h1>
 
                     <p id="bookAuthor" class="book-author"></p>
+
+                    <!-- F9 - Sectiunea pentru biblioteca personala. -->
+                    <!-- Este afisata numai dupa verificarea accesului. -->
+
+                    <section id="sectiune-biblioteca"
+                             class="library-panel d-none">
+
+                        <h2 class="library-title">
+                            Biblioteca mea
+                        </h2>
+
+                        <p id="status-biblioteca"
+                           class="library-status mb-3">
+                        </p>
+
+                        <!-- F9 - Selectarea directa a categoriei de lectura. -->
+
+                        <div id="formular-biblioteca"
+                             class="d-none">
+
+                            <div class="d-flex flex-wrap gap-2"
+                                 role="group"
+                                 aria-label="Categoria de lectură">
+
+                                <button type="button"
+                                        class="btn btn-library-category"
+                                        data-status="want_to_read"
+                                        aria-pressed="false">
+                                    Vreau să citesc
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-library-category"
+                                        data-status="reading"
+                                        aria-pressed="false">
+                                    Citesc
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-library-category"
+                                        data-status="read"
+                                        aria-pressed="false">
+                                    Citită
+                                </button>
+
+                            </div>
+
+                            <button id="buton-eliminare-biblioteca"
+                                    type="button"
+                                    class="btn btn-remove-library mt-3 d-none">
+
+                                Elimină din bibliotecă
+
+                            </button>
+
+                        </div>
+
+                        <div id="mesaj-biblioteca"
+                             class="alert mt-3 mb-0 d-none"
+                             role="status"
+                             aria-live="polite">
+                        </div>
+
+                    </section>
 
                     <hr class="my-4">
 
@@ -221,141 +355,477 @@
     </main>
 
     <script>
-        // @ts-nocheck
+                // @ts-nocheck
 
-        // F2 - Afisam genurile si temele cartii sub forma de etichete.
-        function afiseazaEtichete(container, valoare) {
-            container.replaceChildren();
+                // F2 - Afisam genurile si temele cartii sub forma de etichete.
+                function afiseazaEtichete(container, valoare) {
+                    container.replaceChildren();
 
-            // Transformam textul primit intr-o lista de genuri sau teme.
-            const elemente = (valoare || 'Nespecificat')
-                .split(',')
-                .map(text => text.trim())
-                .filter(Boolean);
+                    // Transformam textul primit intr-o lista de genuri sau teme.
+                    const elemente = (valoare || 'Nespecificat')
+                        .split(',')
+                        .map(text => text.trim())
+                        .filter(Boolean);
 
-            // Cream cate o eticheta HTML pentru fiecare element.
-            elemente.forEach(text => {
-                const badge = document.createElement('span');
-                badge.className = 'detail-badge';
-                badge.textContent = text;
-                container.appendChild(badge);
-            });
-        }
+                    // Cream cate o eticheta HTML pentru fiecare element.
+                    elemente.forEach(text => {
+                        const badge = document.createElement('span');
+                        badge.className = 'detail-badge';
+                        badge.textContent = text;
+                        container.appendChild(badge);
+                    });
+                }
 
-        // F2 - Incarcam detaliile unei carti folosind ID-ul din URL.
-        async function incarcaDetalii() {
+                // F9 - Initializam butoanele bibliotecii personale.
+                async function initializeazaBiblioteca(bookId) {
 
-            // Citim parametrul id din adresa, de exemplu: book.html?id=5.
-            const params = new URLSearchParams(
-                window.location.search
-            );
-
-            const id = params.get('id');
-
-            const loading = document.getElementById('loading');
-            const errorBox = document.getElementById('error');
-            const details = document.getElementById('bookDetails');
-
-            // Verificam daca ID-ul exista si este un numar intreg pozitiv.
-            if (!id || !/^[1-9]\d*$/.test(id)) {
-                loading.classList.add('d-none');
-                errorBox.textContent =
-                    'Nu a fost selectata o carte valida.';
-                errorBox.classList.remove('d-none');
-                return;
-            }
-
-            try {
-                // Trimitem o cerere GET catre server pentru cartea selectata.
-                // Serverul foloseste Book.getById(id) pentru datele din PostgreSQL.
-                const response = await fetch(
-                    '/api/books/' + encodeURIComponent(id)
-                );
-
-                // Tratam cazul in care cartea nu exista sau apare o eroare.
-                if (!response.ok) {
-                    throw new Error(
-                        response.status === 404
-                            ? 'Cartea nu a fost gasita.'
-                            : 'Nu s-au putut incarca detaliile.'
+                    const sectiune = document.getElementById(
+                        'sectiune-biblioteca'
                     );
-                }
 
-                // Transformam raspunsul JSON intr-un obiect JavaScript.
-                const carte = await response.json();
+                    const formular = document.getElementById(
+                        'formular-biblioteca'
+                    );
 
-                // F2 - Completam dinamic pagina cu informatiile cartii.
-                document.title = carte.title + ' - Libria';
+                    const statusBiblioteca = document.getElementById(
+                        'status-biblioteca'
+                    );
 
-                document.getElementById('bookTitle')
-                    .textContent = carte.title;
+                    const butonEliminare = document.getElementById(
+                        'buton-eliminare-biblioteca'
+                    );
 
-                document.getElementById('bookAuthor')
-                    .textContent = 'de ' + carte.author;
+                    const mesaj = document.getElementById(
+                        'mesaj-biblioteca'
+                    );
 
-                document.getElementById('bookDescription')
-                    .textContent =
-                    carte.description ||
-                    'Descriere indisponibila.';
+                    // Selectam cele trei butoane pentru categoriile de lectura.
+                    const butoaneCategorii = formular.querySelectorAll(
+                        '[data-status]'
+                    );
 
-                document.getElementById('bookYear')
-                    .textContent =
-                    carte.publication_year ?? 'Nespecificat';
+                    // Construim adresa endpointului pentru cartea curenta.
+                    const endpoint =
+                        '/api/library/' + encodeURIComponent(bookId);
 
-                document.getElementById('bookPages')
-                    .textContent =
-                    carte.pages ?? 'Nespecificat';
-
-                // Afisam genurile si temele folosind functia afiseazaEtichete().
-                afiseazaEtichete(
-                    document.getElementById('bookGenres'),
-                    carte.genres
-                );
-
-                afiseazaEtichete(
-                    document.getElementById('bookThemes'),
-                    carte.themes
-                );
-
-                const cover = document.getElementById('bookCover');
-                const placeholder =
-                    document.getElementById('coverPlaceholder');
-
-                placeholder.textContent = carte.title;
-
-                // Afisam coperta, iar daca lipseste sau nu se incarca,
-                // folosim un element alternativ cu titlul cartii.
-                if (carte.cover_url) {
-                    cover.onload = () => {
-                        cover.classList.remove('d-none');
-                        placeholder.classList.add('d-none');
+                    const denumiriCategorii = {
+                        want_to_read: 'Vreau să citesc',
+                        reading: 'Citesc',
+                        read: 'Citită'
                     };
 
-                    cover.onerror = () => {
-                        cover.classList.add('d-none');
-                        placeholder.classList.remove('d-none');
-                    };
+                    // Retinem categoria salvata si prevenim cererile simultane.
+                    let statusCurent = null;
 
-                    cover.src = carte.cover_url;
-                } else {
-                    placeholder.classList.remove('d-none');
+                    let operatieInCurs = false;
+
+                    // Afisam mesajele de succes sau de eroare.
+                    function afiseazaMesaj(text, tip) {
+
+                        mesaj.className =
+                            'alert alert-' + tip + ' mt-3 mb-0';
+
+                        mesaj.textContent = text;
+                    }
+
+                    // Ascundem mesajele anterioare.
+                    function ascundeMesaj() {
+
+                        mesaj.classList.add('d-none');
+
+                        mesaj.textContent = '';
+                    }
+
+                    // Evidentiem numai categoria confirmata de server.
+                    function actualizeazaInterfata(status) {
+
+                        statusCurent = status || null;
+
+                        butoaneCategorii.forEach(buton => {
+
+                            const selectat =
+                                buton.dataset.status === statusCurent;
+
+                            buton.classList.toggle(
+                                'active',
+                                selectat
+                            );
+
+                            buton.setAttribute(
+                                'aria-pressed',
+                                String(selectat)
+                            );
+                        });
+
+                        if (statusCurent) {
+
+                            statusBiblioteca.textContent =
+                                'Categoria actuală: ' +
+                                denumiriCategorii[statusCurent];
+
+                            butonEliminare.classList.remove('d-none');
+
+                        } else {
+
+                            statusBiblioteca.textContent =
+                                'În ce categorie dorești să adaugi această carte?';
+
+                            butonEliminare.classList.add('d-none');
+                        }
+                    }
+
+                    // Dezactivam butoanele pe durata unei operatii.
+                    function seteazaOperatieInCurs(valoare) {
+
+                        operatieInCurs = valoare;
+
+                        butoaneCategorii.forEach(buton => {
+
+                            buton.disabled = valoare;
+                        });
+
+                        butonEliminare.disabled = valoare;
+                    }
+
+                    // Tratam expirarea sesiunii sau pierderea accesului.
+                    function verificaAcces(raspuns) {
+
+                        if (raspuns.status === 401 ||
+                            raspuns.status === 403) {
+
+                            formular.classList.add('d-none');
+
+                            statusBiblioteca.textContent = '';
+
+                            throw new Error(
+                                'Accesul la biblioteca personală nu mai este disponibil. Reîncarcă pagina.'
+                            );
+                        }
+                    }
+
+                    // F9 - Incarcam categoria salvata anterior.
+                    try {
+
+                        const raspuns = await fetch(endpoint, {
+
+                            cache: 'no-store'
+                        });
+
+                        // Vizitatorii si administratorii nu au biblioteca personala.
+                        if (raspuns.status === 401 ||
+                            raspuns.status === 403) {
+
+                            return;
+                        }
+
+                        if (!raspuns.ok) {
+
+                            throw new Error(
+                                'Biblioteca personală nu a putut fi verificată.'
+                            );
+                        }
+
+                        const rezultat = await raspuns.json();
+
+                        // Preluam categoria existenta sau valoarea null.
+                        actualizeazaInterfata(
+                            rezultat.carte
+                                ? rezultat.carte.status
+                                : null
+                        );
+
+                        // Afisam sectiunea numai dupa verificarea accesului.
+                        formular.classList.remove('d-none');
+
+                        sectiune.classList.remove('d-none');
+
+                    } catch (eroare) {
+
+                        sectiune.classList.remove('d-none');
+
+                        afiseazaMesaj(
+                            'Biblioteca personală nu poate fi verificată momentan.',
+                            'danger'
+                        );
+
+                        console.error(eroare);
+
+                        return;
+                    }
+
+                    // F9 - Salvam categoria direct la apasarea unui buton.
+                    butoaneCategorii.forEach(buton => {
+
+                        buton.addEventListener('click', async () => {
+
+                            if (operatieInCurs) {
+                                return;
+                            }
+
+                            ascundeMesaj();
+
+                            // Preluam categoria asociata butonului apasat.
+                            const statusSelectat = buton.dataset.status;
+
+                            // Acceptam numai categoriile valide.
+                            if (!Object.prototype.hasOwnProperty.call(
+                                denumiriCategorii,
+                                statusSelectat
+                            )) {
+
+                                return;
+                            }
+
+                            // Evitam actualizarea repetata a aceleiasi categorii.
+                            if (statusSelectat === statusCurent) {
+
+                                return;
+                            }
+
+                            const existaAnterior =
+                                statusCurent !== null;
+
+                            seteazaOperatieInCurs(true);
+
+                            try {
+
+                                // PUT adauga cartea sau modifica categoria existenta.
+                                const raspuns = await fetch(endpoint, {
+
+                                    method: 'PUT',
+
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+
+                                    body: JSON.stringify({
+                                        status: statusSelectat
+                                    })
+                                });
+
+                                verificaAcces(raspuns);
+
+                                const rezultat = await raspuns.json();
+
+                                if (!raspuns.ok) {
+
+                                    throw new Error(
+                                        rezultat.error ||
+                                        'Cartea nu a putut fi salvată.'
+                                    );
+                                }
+
+                                // Evidentiem categoria dupa confirmarea serverului.
+                                actualizeazaInterfata(
+                                    rezultat.carte.status
+                                );
+
+                                afiseazaMesaj(
+                                    existaAnterior
+                                        ? 'Cartea a fost mutată în categoria „' +
+                                          denumiriCategorii[statusCurent] + '”.'
+                                        : 'Cartea a fost adăugată în biblioteca ta.',
+                                    'success'
+                                );
+
+                            } catch (eroare) {
+
+                                afiseazaMesaj(
+                                    eroare.message ||
+                                    'Cartea nu a putut fi salvată.',
+                                    'danger'
+                                );
+
+                                console.error(eroare);
+
+                            } finally {
+
+                                seteazaOperatieInCurs(false);
+                            }
+                        });
+                    });
+
+                    // F9 - Eliminam cartea din biblioteca personala.
+                    butonEliminare.addEventListener('click', async () => {
+
+                        if (operatieInCurs || !statusCurent) {
+                            return;
+                        }
+
+                        // Solicitam confirmarea inaintea eliminarii.
+                        const confirmare = await confirmaEliminareCarte(
+                            'Ești sigur că dorești să elimini această carte din biblioteca ta?'
+                        );
+
+                        if (!confirmare) {
+                            return;
+                        }
+
+                        ascundeMesaj();
+
+                        seteazaOperatieInCurs(true);
+
+                        try {
+
+                            const raspuns = await fetch(endpoint, {
+
+                                method: 'DELETE'
+                            });
+
+                            verificaAcces(raspuns);
+
+                            const rezultat = await raspuns.json();
+
+                            if (!raspuns.ok) {
+
+                                throw new Error(
+                                    rezultat.error ||
+                                    'Cartea nu a putut fi eliminată.'
+                                );
+                            }
+
+                            // Deselectam toate categoriile dupa eliminare.
+                            actualizeazaInterfata(null);
+
+                            afiseazaMesaj(
+                                'Cartea a fost eliminată din biblioteca ta.',
+                                'success'
+                            );
+
+                        } catch (eroare) {
+
+                            afiseazaMesaj(
+                                eroare.message ||
+                                'Cartea nu a putut fi eliminată.',
+                                'danger'
+                            );
+
+                            console.error(eroare);
+
+                        } finally {
+
+                            seteazaOperatieInCurs(false);
+                        }
+                    });
                 }
 
-                // Facem vizibila sectiunea cu detaliile cartii.
-                details.classList.remove('d-none');
+                // F2 - Incarcam detaliile unei carti folosind ID-ul din URL.
+                async function incarcaDetalii() {
 
-            } catch (error) {
-                // Afisam un mesaj daca solicitarea catre server esueaza.
-                errorBox.textContent = error.message;
-                errorBox.classList.remove('d-none');
-            } finally {
-                // Ascundem mesajul de incarcare indiferent de rezultat.
-                loading.classList.add('d-none');
-            }
-        }
+                    // Citim parametrul id din adresa, de exemplu: book.html?id=5.
+                    const params = new URLSearchParams(
+                        window.location.search
+                    );
 
-        // Pornim incarcarea detaliilor la deschiderea paginii.
-        incarcaDetalii();
+                    const id = params.get('id');
+
+                    const loading = document.getElementById('loading');
+                    const errorBox = document.getElementById('error');
+                    const details = document.getElementById('bookDetails');
+
+                    // Verificam daca ID-ul exista si este un numar intreg pozitiv.
+                    if (!id || !/^[1-9]\d*$/.test(id)) {
+                        loading.classList.add('d-none');
+                        errorBox.textContent =
+                            'Nu a fost selectata o carte valida.';
+                        errorBox.classList.remove('d-none');
+                        return;
+                    }
+
+                    try {
+                        // Trimitem o cerere GET catre server pentru cartea selectata.
+                        // Serverul foloseste Book.getById(id) pentru datele din PostgreSQL.
+                        const response = await fetch(
+                            '/api/books/' + encodeURIComponent(id)
+                        );
+
+                        // Tratam cazul in care cartea nu exista sau apare o eroare.
+                        if (!response.ok) {
+                            throw new Error(
+                                response.status === 404
+                                    ? 'Cartea nu a fost gasita.'
+                                    : 'Nu s-au putut incarca detaliile.'
+                            );
+                        }
+
+                        // Transformam raspunsul JSON intr-un obiect JavaScript.
+                        const carte = await response.json();
+
+                        // F2 - Completam dinamic pagina cu informatiile cartii.
+                        document.title = carte.title + ' - Libria';
+
+                        document.getElementById('bookTitle')
+                            .textContent = carte.title;
+
+                        document.getElementById('bookAuthor')
+                            .textContent = 'de ' + carte.author;
+
+                        document.getElementById('bookDescription')
+                            .textContent =
+                            carte.description ||
+                            'Descriere indisponibila.';
+
+                        document.getElementById('bookYear')
+                            .textContent =
+                            carte.publication_year ?? 'Nespecificat';
+
+                        document.getElementById('bookPages')
+                            .textContent =
+                            carte.pages ?? 'Nespecificat';
+
+                        // Afisam genurile si temele folosind functia afiseazaEtichete().
+                        afiseazaEtichete(
+                            document.getElementById('bookGenres'),
+                            carte.genres
+                        );
+
+                        afiseazaEtichete(
+                            document.getElementById('bookThemes'),
+                            carte.themes
+                        );
+
+                        const cover = document.getElementById('bookCover');
+                        const placeholder =
+                            document.getElementById('coverPlaceholder');
+
+                        placeholder.textContent = carte.title;
+
+                        // Afisam coperta, iar daca lipseste sau nu se incarca,
+                        // folosim un element alternativ cu titlul cartii.
+                        if (carte.cover_url) {
+                            cover.onload = () => {
+                                cover.classList.remove('d-none');
+                                placeholder.classList.add('d-none');
+                            };
+
+                            cover.onerror = () => {
+                                cover.classList.add('d-none');
+                                placeholder.classList.remove('d-none');
+                            };
+
+                            cover.src = carte.cover_url;
+                        } else {
+                            placeholder.classList.remove('d-none');
+                        }
+
+                        // Facem vizibila sectiunea cu detaliile cartii.
+                        details.classList.remove('d-none');
+
+                        // F9 - Verificam biblioteca personala pentru cartea afisata.
+                        initializeazaBiblioteca(id);
+
+                    } catch (error) {
+                        // Afisam un mesaj daca solicitarea catre server esueaza.
+                        errorBox.textContent = error.message;
+                        errorBox.classList.remove('d-none');
+                    } finally {
+                        // Ascundem mesajul de incarcare indiferent de rezultat.
+                        loading.classList.add('d-none');
+                    }
+                }
+
+                // Pornim incarcarea detaliilor la deschiderea paginii.
+                incarcaDetalii();
     </script>
 
     <!-- F7 - Incarcam meniul de autentificare si deconectare. -->

@@ -22,5 +22,5 @@ jobs:
       - name: Instalare dependinte
         run: npm ci
 
-      - name: Testare filtrare si recomandari
-        run: node --test tests/*.test.js
+      - name: Rulare teste automate Libria
+        run: npm test
